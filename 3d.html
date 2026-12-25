@@ -183,4 +183,21 @@ function scene(){const t=calm?0:Date.now()/1000,g=sg,k=g.createLinearGradient(0,
  g.font='60px sans-serif';g.fillText('🎄',40,600);g.fillText('🎄',405,600);g.fillText('🎁',221,618);
  g.fillStyle='#fff';fl.forEach(f=>{if(!calm)f[1]=(f[1]+f[2]*.5)%642;g.beginPath();g.arc(f[0]+Math.sin(t+f[2]*4)*8,f[1],f[2],0,7);g.fill()})}
 (function anim(){if(!$('title').hidden)scene();if(!$('select').hidden)picks.forEach((g,i)=>{g.clearRect(0,0,220,300);person(g,i,110,280,1.9,0,0)});requestAnimationFrame(anim)})();
+</script><button id="mute" hidden aria-label="Toggle music" style="position:fixed;z-index:20;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);padding:4px 14px;font-size:16px">🔊 Music</button>
+<script>
+{let ac,out,next=0,n=0;
+// public-domain carols: [MIDI note, beats]
+const tune=[];const put=t=>t.split(' ').forEach(x=>tune.push(x.split(':').map(Number)));
+const A='76:1 76:1 76:2 76:1 76:1 76:2 76:1 79:1 72:1.5 74:.5 76:4 77:1 77:1 77:1.5 77:.5 77:1 76:1 76:1 76:.5 76:.5';
+put(A+' 76:1 74:1 74:1 76:1 74:2 79:2');put(A+' 79:1 79:1 77:1 74:1 72:4');
+// We Wish You a Merry Christmas
+put('67:1 72:1 72:.5 74:.5 72:.5 71:.5 69:1 69:1 69:1 74:1 74:.5 76:.5 74:.5 72:.5 71:1 67:1 67:1 76:1 76:.5 77:.5 76:.5 74:.5 72:1 69:1 67:.5 67:.5 69:1 74:1 71:1 72:3');
+const note=(m,at,len,vol,type='triangle')=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.02);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(out);o.start(at);o.stop(at+len)};
+function pump(){while(next<ac.currentTime+.3){const[m,b]=tune[n++%tune.length],d=b*.27;note(m,next,d+.15,.12);note(m+12,next,.25,.03,'sine');if(n%2)note(m-24,next,d,.08,'sine');next+=d}}
+const btn=document.getElementById('mute');
+document.getElementById('start').addEventListener('click',()=>{btn.hidden=false;if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C;out=ac.createGain();out.connect(ac.destination);ac.resume();next=ac.currentTime+.1;pump();setInterval(pump,100)});
+let off=false;btn.onclick=()=>{off=!off;out&&(out.gain.value=off?0:1);btn.textContent=off?'🔇 Muted':'🔊 Music';btn.blur()};
+document.addEventListener('visibilitychange',()=>ac&&(document.hidden?ac.suspend():ac.resume()));
+// sparkle chime for each sweater
+new MutationObserver(()=>{if(ac&&!/ 0\//.test(document.getElementById('count').textContent))[84,88,91,96].forEach((m,i)=>note(m,ac.currentTime+i*.07,.4,.1,'sine'))}).observe(document.getElementById('count'),{childList:true})}
 </script></body></html>
