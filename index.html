@@ -280,9 +280,8 @@
       createFlakes();
       draw();
     })();
-
     /* ============================================================
-       2. BACKGROUND CHRISTMAS MUSIC (Fixed Built-in Web Audio Synth)
+       2. BACKGROUND CHRISTMAS MUSIC (Reliable Native <audio> Player)
        ============================================================ */
     (function initMusic() {
       const btn = document.getElementById('music-btn');
@@ -290,160 +289,140 @@
       const label = document.getElementById('music-label');
       const customMp3 = document.getElementById('bg-mp3');
 
-      let audioCtx = null;
-      let isPlaying = false;
-      let stepTimer = null;
-      let stepIndex = 0;
+      // Generate a crisp, looping "Jingle Bells" WAV track in memory
+      function createHolidayWavUrl() {
+        const sampleRate = 22050;
+        const beatSec = 0.27;
+        const N = {
+          C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00,
+          C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99
+        };
 
-      const N = {
-        C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00,
-        C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99
-      };
+        const song = [
+          [N.E5, N.C4, 1], [N.E5, null, 1], [N.E5, N.G4, 2],
+          [N.E5, N.C4, 1], [N.E5, null, 1], [N.E5, N.G4, 2],
+          [N.E5, N.C4, 1], [N.G5, null, 1], [N.C5, N.G4, 1.5], [N.D5, null, 0.5],
+          [N.E5, N.C4, 4],
 
-      const song = [
-        [N.E5, N.C4, 1], [N.E5, null, 1], [N.E5, N.G4, 2],
-        [N.E5, N.C4, 1], [N.E5, null, 1], [N.E5, N.G4, 2],
-        [N.E5, N.C4, 1], [N.G5, null, 1], [N.C5, N.G4, 1.5], [N.D5, null, 0.5],
-        [N.E5, N.C4, 4],
+          [N.F5, N.F4, 1], [N.F5, null, 1], [N.F5, N.F4, 1.5], [N.F5, null, 0.5],
+          [N.F5, N.C4, 1], [N.E5, null, 1], [N.E5, N.C4, 1], [N.E5, null, 0.5], [N.E5, null, 0.5],
+          [N.E5, N.G4, 1], [N.D5, null, 1], [N.D5, N.D4, 1], [N.E5, null, 1],
+          [N.D5, N.G4, 2], [N.G5, N.G4, 2],
 
-        [N.F5, N.F4, 1], [N.F5, null, 1], [N.F5, N.F4, 1.5], [N.F5, null, 0.5],
-        [N.F5, N.C4, 1], [N.E5, null, 1], [N.E5, N.C4, 1], [N.E5, null, 0.5], [N.E5, null, 0.5],
-        [N.E5, N.G4, 1], [N.D5, null, 1], [N.D5, N.D4, 1], [N.E5, null, 1],
-        [N.D5, N.G4, 2], [N.G5, N.G4, 2],
+          [N.E5, N.C4, 1], [N.E5, null, 1], [N.E5, N.G4, 2],
+          [N.E5, N.C4, 1], [N.E5, null, 1], [N.E5, N.G4, 2],
+          [N.E5, N.C4, 1], [N.G5, null, 1], [N.C5, N.G4, 1.5], [N.D5, null, 0.5],
+          [N.E5, N.C4, 4],
 
-        [N.E5, N.C4, 1], [N.E5, null, 1], [N.E5, N.G4, 2],
-        [N.E5, N.C4, 1], [N.E5, null, 1], [N.E5, N.G4, 2],
-        [N.E5, N.C4, 1], [N.G5, null, 1], [N.C5, N.G4, 1.5], [N.D5, null, 0.5],
-        [N.E5, N.C4, 4],
+          [N.F5, N.F4, 1], [N.F5, null, 1], [N.F5, N.F4, 1.5], [N.F5, null, 0.5],
+          [N.F5, N.C4, 1], [N.E5, null, 1], [N.E5, N.C4, 1], [N.E5, null, 0.5], [N.E5, null, 0.5],
+          [N.G5, N.G4, 1], [N.G5, null, 1], [N.F5, N.G4, 1], [N.D5, null, 1],
+          [N.C5, N.C4, 4]
+        ];
 
-        [N.F5, N.F4, 1], [N.F5, null, 1], [N.F5, N.F4, 1.5], [N.F5, null, 0.5],
-        [N.F5, N.C4, 1], [N.E5, null, 1], [N.E5, N.C4, 1], [N.E5, null, 0.5], [N.E5, null, 0.5],
-        [N.G5, N.G4, 1], [N.G5, null, 1], [N.F5, N.G4, 1], [N.D5, null, 1],
-        [N.C5, N.C4, 4]
-      ];
+        const totalBeats = song.reduce((sum, note) => sum + note[2], 0);
+        const numSamples = Math.floor(totalBeats * beatSec * sampleRate);
+        const floatBuf = new Float32Array(numSamples);
 
-      const beatMs = 260;
+        let t = 0;
+        for (const [melody, bass, beats] of song) {
+          const dur = beats * beatSec;
+          const start = Math.floor(t * sampleRate);
+          const end = Math.min(numSamples, Math.floor((t + dur * 1.15) * sampleRate));
 
-      function playTone(freq, durationSec, type, volume) {
-        if (!audioCtx || !freq) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
+          for (let i = start; i < end; i++) {
+            const lt = (i - start) / sampleRate;
+            const attack = Math.min(1, lt / 0.012);
 
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+            if (melody) {
+              const env = attack * Math.exp(-lt * 4.0);
+              floatBuf[i] += 0.36 * env * (
+                Math.sin(2 * Math.PI * melody * lt) +
+                0.35 * Math.sin(4 * Math.PI * melody * lt) * Math.exp(-lt * 6)
+              );
+            }
+            if (bass) {
+              const bassEnv = Math.min(1, lt / 0.02) * Math.exp(-lt * 2.5);
+              floatBuf[i] += 0.20 * bassEnv * Math.sin(2 * Math.PI * bass * lt);
+            }
+          }
+          t += dur;
+        }
 
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + durationSec + 0.03);
+        // Write 16-bit PCM WAV header + samples
+        const wavBuffer = new ArrayBuffer(44 + numSamples * 2);
+        const view = new DataView(wavBuffer);
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + numSamples * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, numSamples * 2, true);
+
+        for (let i = 0; i < numSamples; i++) {
+          const clamped = Math.max(-1, Math.min(1, floatBuf[i]));
+          view.setInt16(44 + i * 2, clamped * 32767, true);
+        }
+
+        const blob = new Blob([wavBuffer], { type: 'audio/wav' });
+        return URL.createObjectURL(blob);
       }
 
-      function playSleighBell() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const bufferSize = Math.floor(audioCtx.sampleRate * 0.07);
-        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
-        }
+      const player = customMp3 || new Audio(createHolidayWavUrl());
+      player.loop = true;
+      player.volume = 0.7;
 
-        const noise = audioCtx.createBufferSource();
-        noise.buffer = buffer;
-
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.value = 6500;
-        filter.Q.value = 3;
-
-        const gain = audioCtx.createGain();
-        gain.gain.setValueAtTime(0.05, now);
-
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(audioCtx.destination);
-        noise.start(now);
-      }
-
-      function scheduleNextNote() {
-        if (!isPlaying) return;
-        clearTimeout(stepTimer);
-
-        const [melody, bass, beats] = song[stepIndex];
-        const durSec = (beats * beatMs) / 1000;
-
-        if (melody) {
-          playTone(melody, durSec * 0.95, 'triangle', 0.22);
-          playTone(melody * 2, durSec * 0.5, 'sine', 0.06);
-        }
-        if (bass) {
-          playTone(bass, durSec * 1.4, 'sine', 0.10);
-          playSleighBell();
-        }
-
-        stepIndex = (stepIndex + 1) % song.length;
-        stepTimer = setTimeout(scheduleNextNote, beats * beatMs);
-      }
-
-      function startMusic() {
-        isPlaying = true;
-        btn.classList.add('playing');
-        icon.textContent = '🔊';
-        label.textContent = 'Music: ON';
-
-        if (customMp3) {
-          customMp3.volume = 0.5;
-          customMp3.play().catch((err) => console.warn('Audio play blocked:', err));
-          return;
-        }
-
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!audioCtx) {
-          audioCtx = new AudioCtx();
-        }
-
-        clearTimeout(stepTimer);
-
-        if (audioCtx.state === 'suspended') {
-          audioCtx.resume().then(() => {
-            if (isPlaying) scheduleNextNote();
-          });
+      function updateUI(playing) {
+        if (playing) {
+          btn.classList.add('playing');
+          icon.textContent = '🔊';
+          label.textContent = 'Music: ON';
         } else {
-          scheduleNextNote();
+          btn.classList.remove('playing');
+          icon.textContent = '🔇';
+          label.textContent = 'Music: OFF';
+        }
+      }
+
+      async function startMusic() {
+        try {
+          await player.play();
+          updateUI(true);
+        } catch (err) {
+          console.warn('Playback blocked or failed:', err);
+          updateUI(false);
         }
       }
 
       function stopMusic() {
-        isPlaying = false;
-        if (customMp3) customMp3.pause();
-        clearTimeout(stepTimer);
-        btn.classList.remove('playing');
-        icon.textContent = '🔇';
-        label.textContent = 'Music: OFF';
-      }
-
-      function removeAutoStart() {
-        document.removeEventListener('pointerdown', autoStartOnFirstGesture);
+        player.pause();
+        updateUI(false);
       }
 
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        removeAutoStart();
-        isPlaying ? stopMusic() : startMusic();
+        document.removeEventListener('click', autoStartOnFirstClick);
+        player.paused ? startMusic() : stopMusic();
       });
 
-      function autoStartOnFirstGesture(e) {
-        // Ignore clicks on the music button itself so it doesn't double-toggle
+      function autoStartOnFirstClick(e) {
         if (e.target.closest('#music-btn')) return;
-        removeAutoStart();
-        if (!isPlaying) startMusic();
+        document.removeEventListener('click', autoStartOnFirstClick);
+        if (player.paused) startMusic();
       }
 
-      document.addEventListener('pointerdown', autoStartOnFirstGesture);
+      document.addEventListener('click', autoStartOnFirstClick);
     })();
   </script>
 </body>
