@@ -282,7 +282,7 @@
     })();
 
     /* ============================================================
-       2. BACKGROUND CHRISTMAS MUSIC (Built-in Web Audio Synth)
+       2. BACKGROUND CHRISTMAS MUSIC (Fixed Built-in Web Audio Synth)
        ============================================================ */
     (function initMusic() {
       const btn = document.getElementById('music-btn');
@@ -339,13 +339,13 @@
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(now);
-        osc.stop(now + durationSec + 0.02);
+        osc.stop(now + durationSec + 0.03);
       }
 
       function playSleighBell() {
         if (!audioCtx) return;
         const now = audioCtx.currentTime;
-        const bufferSize = audioCtx.sampleRate * 0.07;
+        const bufferSize = Math.floor(audioCtx.sampleRate * 0.07);
         const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
         const data = buffer.getChannelData(0);
         for (let i = 0; i < bufferSize; i++) {
@@ -361,7 +361,7 @@
         filter.Q.value = 3;
 
         const gain = audioCtx.createGain();
-        gain.gain.setValueAtTime(0.035, now);
+        gain.gain.setValueAtTime(0.05, now);
 
         noise.connect(filter);
         filter.connect(gain);
@@ -371,15 +371,17 @@
 
       function scheduleNextNote() {
         if (!isPlaying) return;
+        clearTimeout(stepTimer);
+
         const [melody, bass, beats] = song[stepIndex];
         const durSec = (beats * beatMs) / 1000;
 
         if (melody) {
-          playTone(melody, durSec * 0.95, 'triangle', 0.11);
-          playTone(melody * 2, durSec * 0.5, 'sine', 0.03);
+          playTone(melody, durSec * 0.95, 'triangle', 0.22);
+          playTone(melody * 2, durSec * 0.5, 'sine', 0.06);
         }
         if (bass) {
-          playTone(bass, durSec * 1.4, 'sine', 0.06);
+          playTone(bass, durSec * 1.4, 'sine', 0.10);
           playSleighBell();
         }
 
@@ -388,25 +390,31 @@
       }
 
       function startMusic() {
-        if (customMp3) {
-          customMp3.volume = 0.5;
-          customMp3.play().catch(() => {});
-        } else {
-          if (!audioCtx) {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          }
-          if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
-          }
-          if (!isPlaying) {
-            isPlaying = true;
-            scheduleNextNote();
-          }
-        }
         isPlaying = true;
         btn.classList.add('playing');
         icon.textContent = '🔊';
         label.textContent = 'Music: ON';
+
+        if (customMp3) {
+          customMp3.volume = 0.5;
+          customMp3.play().catch((err) => console.warn('Audio play blocked:', err));
+          return;
+        }
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) {
+          audioCtx = new AudioCtx();
+        }
+
+        clearTimeout(stepTimer);
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().then(() => {
+            if (isPlaying) scheduleNextNote();
+          });
+        } else {
+          scheduleNextNote();
+        }
       }
 
       function stopMusic() {
@@ -418,15 +426,23 @@
         label.textContent = 'Music: OFF';
       }
 
+      function removeAutoStart() {
+        document.removeEventListener('pointerdown', autoStartOnFirstGesture);
+      }
+
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
+        removeAutoStart();
         isPlaying ? stopMusic() : startMusic();
       });
 
-      function autoStartOnFirstGesture() {
+      function autoStartOnFirstGesture(e) {
+        // Ignore clicks on the music button itself so it doesn't double-toggle
+        if (e.target.closest('#music-btn')) return;
+        removeAutoStart();
         if (!isPlaying) startMusic();
-        document.removeEventListener('pointerdown', autoStartOnFirstGesture);
       }
+
       document.addEventListener('pointerdown', autoStartOnFirstGesture);
     })();
   </script>
