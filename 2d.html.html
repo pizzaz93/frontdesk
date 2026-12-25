@@ -1,0 +1,2501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FRONTDESK Holiday Sweater Hunt</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0b162c;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #fff;
+    }
+    #gameContainer {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ---------- TITLE & CHARACTER SELECT OVERLAY ---------- */
+    #titleOverlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 16px 16px 20px;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .title-panel {
+      pointer-events: auto;
+      background: rgba(10, 22, 48, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-radius: 22px;
+      padding: 16px 22px 18px;
+      max-width: 560px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 28px rgba(250, 204, 21, 0.18);
+      text-align: center;
+    }
+    .title-heading {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, #ef4444, #facc15, #4ade80, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .title-sub {
+      font-size: 13.5px;
+      color: #e2e8f0;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+    .char-grid {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 14px;
+    }
+    .char-card {
+      position: relative;
+      background: rgba(255, 255, 255, 0.08);
+      border: 3px solid rgba(255, 255, 255, 0.22);
+      border-radius: 18px;
+      padding: 6px;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .char-card:hover {
+      transform: translateY(-3px);
+      background: rgba(255, 255, 255, 0.15);
+    }
+    .char-card.selected {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.2);
+      transform: scale(1.05);
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.55);
+    }
+    .char-portrait {
+      width: 108px;
+      height: 118px;
+      border-radius: 12px;
+      display: block;
+    }
+    .start-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 20px;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #fff;
+      background: linear-gradient(135deg, #ef4444, #f97316, #eab308);
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.45);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .start-btn:hover { transform: scale(1.02); filter: brightness(1.08); }
+    .start-btn:active { transform: scale(0.99); }
+    .controls-hint {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .kbd {
+      display: inline-block;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 5px;
+      padding: 1px 7px;
+      font-weight: 800;
+      color: #facc15;
+      font-size: 11.5px;
+    }
+
+    /* ---------- IN-GAME HUD ---------- */
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 15;
+    }
+    .hud-top-left {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+      max-width: calc(100vw - 210px);
+    }
+    .hud-card {
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255,255,255,0.2);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+    }
+    .sweater-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .sweater-count {
+      font-size: 17px;
+      font-weight: 900;
+      color: #facc15;
+    }
+    .zone-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .sweater-slots {
+      display: grid;
+      grid-template-columns: repeat(10, 26px);
+      gap: 5px;
+    }
+    .sweater-slot {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: rgba(255,255,255,0.08);
+      border: 1.5px dashed rgba(255,255,255,0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+    .sweater-slot.found {
+      background: rgba(34, 197, 94, 0.25);
+      border: 1.5px solid #4ade80;
+      transform: scale(1.06);
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.35);
+    }
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .hud-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(255,255,255,0.22);
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .hud-btn:hover { background: rgba(30, 41, 59, 0.95); }
+    .hud-btn.active { border-color: #facc15; color: #facc15; }
+
+    #toastBox {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: linear-gradient(135deg, rgba(22, 101, 52, 0.96), rgba(15, 23, 42, 0.96));
+      border: 2px solid #facc15;
+      border-radius: 16px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+      max-width: 90vw;
+    }
+    #toastBox.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    #toastIcon { font-size: 28px; }
+    #toastTitle { font-size: 15px; font-weight: 900; color: #facc15; }
+    #toastDesc { font-size: 12px; color: #e2e8f0; }
+
+    /* Touch controls for mobile/tablet */
+    #touchControls {
+      display: none;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .touch-dpad {
+      position: absolute;
+      bottom: 24px;
+      left: 20px;
+      width: 132px;
+      height: 132px;
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(3, 42px);
+      gap: 3px;
+    }
+    .dpad-btn {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1.5px solid rgba(255,255,255,0.28);
+      border-radius: 10px;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dpad-btn:active { background: rgba(250, 204, 21, 0.45); }
+    .touch-smash {
+      position: absolute;
+      bottom: 34px;
+      right: 24px;
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ef4444, #f97316);
+      border: 3px solid #fef08a;
+      color: #fff;
+      font-weight: 900;
+      font-size: 12px;
+      pointer-events: auto;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    }
+    @media (hover: none) and (pointer: coarse) {
+      #touchControls { display: block; }
+    }
+    @media (max-width: 640px) {
+      .title-heading { font-size: 20px; }
+      .char-portrait { width: 88px; height: 96px; }
+      .sweater-slots { grid-template-columns: repeat(5, 26px); }
+      .hud-top-left { max-width: calc(100vw - 150px); }
+    }
+
+    /* ---------- VICTORY OVERLAY ---------- */
+    #victoryOverlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 13, 28, 0.84);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 30;
+    }
+    #victoryOverlay.show { display: flex; }
+    .victory-card {
+      background: linear-gradient(165deg, #0f172a, #1e293b);
+      border: 3px solid #facc15;
+      border-radius: 24px;
+      padding: 28px 30px;
+      max-width: 580px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.65), 0 0 40px rgba(250, 204, 21, 0.25);
+      animation: popIn 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+    @keyframes popIn {
+      from { transform: scale(0.84); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .victory-card h1 {
+      font-size: 32px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #ef4444, #facc15, #4ade80, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+    .victory-stats {
+      font-size: 14px;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+    }
+    .victory-sweaters {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .v-sweater {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px;
+      padding: 7px 4px;
+      font-size: 10px;
+      color: #e2e8f0;
+    }
+    .v-sweater span {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 2px;
+    }
+    .series-link {
+      display: block;
+      text-decoration: none;
+      background: linear-gradient(135deg, #dc2626, #16a34a);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 18px;
+      padding: 15px 20px;
+      border-radius: 14px;
+      border: 2px solid #fef08a;
+      box-shadow: 0 10px 26px rgba(22, 163, 74, 0.35);
+      margin-bottom: 12px;
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+    .series-link:hover {
+      transform: translateY(-2px) scale(1.02);
+      filter: brightness(1.1);
+    }
+    .replay-btn {
+      background: rgba(255,255,255,0.1);
+      border: 1.5px solid rgba(255,255,255,0.28);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 22px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .replay-btn:hover { background: rgba(255,255,255,0.18); }
+  </style>
+</head>
+<body>
+<div id="gameContainer">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- TITLE SCREEN & IMAGE-ONLY CHARACTER SELECT -->
+  <div id="titleOverlay">
+    <div class="title-panel">
+      <h1 class="title-heading">FRONTDESK Holiday Sweater Hunt</h1>
+      <p class="title-sub">
+        Unwrap holiday presents under Christmas trees across the MAANG office to find all 10 Sweaters
+      </p>
+
+      <div class="char-grid">
+        <div class="char-card selected" id="selectMaya" onclick="selectCharacter('maya')" aria-label="Character 1">
+          <canvas class="char-portrait" id="portraitMaya" width="216" height="236"></canvas>
+        </div>
+        <div class="char-card" id="selectLeo" onclick="selectCharacter('leo')" aria-label="Character 2">
+          <canvas class="char-portrait" id="portraitLeo" width="216" height="236"></canvas>
+        </div>
+      </div>
+
+      <button class="start-btn" id="startGameBtn" onclick="startGame()">Play the Game</button>
+      <div class="controls-hint">
+        Move: <span class="kbd">WASD</span> / <span class="kbd">Arrows</span> &nbsp;|&nbsp;
+        Unwrap Presents = <span class="kbd">Space</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud">
+    <div class="hud-top-left">
+      <div class="hud-card">
+        <div class="sweater-header">
+          <div class="sweater-count">🧶 Sweaters: <span id="sweaterCountText">0</span> / 10</div>
+          <div class="zone-label" id="zoneLabel">Front Desk Lobby</div>
+        </div>
+        <div class="sweater-slots" id="sweaterSlots"></div>
+      </div>
+      <div class="hud-actions">
+        <button class="hud-btn" id="hintBtn" onclick="toggleHint()">🧭 Radar (H)</button>
+        <button class="hud-btn active" id="musicBtn" onclick="toggleMusic()">🎵 Music On</button>
+        <button class="hud-btn active" id="muteBtn" onclick="toggleSfx()">🔊 SFX On</button>
+        <button class="hud-btn" id="titleBtn" onclick="returnToTitle()">🏠 Title</button>
+      </div>
+    </div>
+
+    <div id="toastBox">
+      <div id="toastIcon">🎁</div>
+      <div>
+        <div id="toastTitle">Present Unwrapped!</div>
+        <div id="toastDesc">404: Chimney Not Found</div>
+      </div>
+    </div>
+
+    <div id="touchControls">
+      <div class="touch-dpad">
+        <div></div><button class="dpad-btn" data-dir="up">▲</button><div></div>
+        <button class="dpad-btn" data-dir="left">◀</button><div></div><button class="dpad-btn" data-dir="right">▶</button>
+        <div></div><button class="dpad-btn" data-dir="down">▼</button><div></div>
+      </div>
+      <button class="touch-smash" id="touchSmashBtn">UNWRAP!</button>
+    </div>
+  </div>
+
+  <!-- VICTORY SCREEN -->
+  <div id="victoryOverlay">
+    <div class="victory-card">
+      <h1>Happy Holidays! 🎄</h1>
+      <p class="victory-stats" id="victoryStats">
+        You discovered all 10 MAANG Holiday Sweaters!
+      </p>
+      <div class="victory-sweaters" id="victorySweaters"></div>
+
+      <a class="series-link" id="seriesLink" href="https://youtube.com/playlist?list=PLDdy1R4eV7UQ&amp;si=VWkk1j-MVBIRJLHK" target="_blank" rel="noopener noreferrer">
+        🎄 Happy Holidays — Watch the full series →
+      </a>
+      <button class="replay-btn" onclick="replayGame()">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// CONFIG: FRONTDESK Full Series Playlist Link
+// ============================================================================
+const SERIES_URL = "https://youtube.com/playlist?list=PLDdy1R4eV7UQ&si=VWkk1j-MVBIRJLHK";
+
+document.getElementById("seriesLink").href = SERIES_URL;
+
+// ============================================================================
+// CANVAS & STATE SETUP
+// ============================================================================
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let viewW = window.innerWidth;
+let viewH = window.innerHeight;
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+function resizeCanvas() {
+  viewW = window.innerWidth;
+  viewH = window.innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(viewW * dpr);
+  canvas.height = Math.floor(viewH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+let gameState = "title"; // "title" | "playing" | "victory"
+let selectedChar = "maya"; // "maya" | "leo"
+let hintActive = false;
+let sfxEnabled = true;
+let musicEnabled = true;
+let globalTime = 0;
+
+// ============================================================================
+// WEB AUDIO: CHRISTMAS MUSIC SEQUENCER + SOUND EFFECTS
+// ============================================================================
+let audioCtx = null;
+let noiseBuffer = null;
+let musicStepIndex = 0;
+let nextMusicNoteTime = 0;
+let musicSchedulerId = null;
+
+function midiToFreq(m) {
+  return 440 * Math.pow(2, (m - 69) / 12);
+}
+
+// Medley: Jingle Bells (Chorus) + Deck the Halls
+const CHRISTMAS_SONG = [
+  // --- Jingle Bells ---
+  { m: 76, b: 48, d: 1, sleigh: true }, { m: 76, b: 0, d: 1 }, { m: 76, b: 55, d: 2, sleigh: true },
+  { m: 76, b: 48, d: 1, sleigh: true }, { m: 76, b: 0, d: 1 }, { m: 76, b: 55, d: 2, sleigh: true },
+  { m: 76, b: 48, d: 1, sleigh: true }, { m: 79, b: 0, d: 1 }, { m: 72, b: 55, d: 1.5, sleigh: true }, { m: 74, b: 0, d: 0.5 },
+  { m: 76, b: 48, d: 3, sleigh: true }, { m: 0, b: 55, d: 1 },
+
+  { m: 77, b: 53, d: 1, sleigh: true }, { m: 77, b: 0, d: 1 }, { m: 77, b: 53, d: 1.5, sleigh: true }, { m: 77, b: 0, d: 0.5 },
+  { m: 77, b: 48, d: 1, sleigh: true }, { m: 76, b: 0, d: 1 }, { m: 76, b: 52, d: 1, sleigh: true }, { m: 76, b: 0, d: 1 },
+  { m: 76, b: 50, d: 1, sleigh: true }, { m: 74, b: 0, d: 1 }, { m: 74, b: 55, d: 1, sleigh: true }, { m: 76, b: 0, d: 1 },
+  { m: 74, b: 55, d: 2, sleigh: true }, { m: 79, b: 43, d: 2, sleigh: true },
+
+  { m: 76, b: 48, d: 1, sleigh: true }, { m: 76, b: 0, d: 1 }, { m: 76, b: 55, d: 2, sleigh: true },
+  { m: 76, b: 48, d: 1, sleigh: true }, { m: 76, b: 0, d: 1 }, { m: 76, b: 55, d: 2, sleigh: true },
+  { m: 76, b: 48, d: 1, sleigh: true }, { m: 79, b: 0, d: 1 }, { m: 72, b: 55, d: 1.5, sleigh: true }, { m: 74, b: 0, d: 0.5 },
+  { m: 76, b: 48, d: 3, sleigh: true }, { m: 0, b: 55, d: 1 },
+
+  { m: 77, b: 53, d: 1, sleigh: true }, { m: 77, b: 0, d: 1 }, { m: 77, b: 53, d: 1.5, sleigh: true }, { m: 77, b: 0, d: 0.5 },
+  { m: 77, b: 48, d: 1, sleigh: true }, { m: 76, b: 0, d: 1 }, { m: 76, b: 52, d: 1, sleigh: true }, { m: 76, b: 0, d: 1 },
+  { m: 79, b: 55, d: 1, sleigh: true }, { m: 79, b: 0, d: 1 }, { m: 77, b: 55, d: 1, sleigh: true }, { m: 74, b: 0, d: 1 },
+  { m: 72, b: 48, d: 3, sleigh: true }, { m: 0, b: 55, d: 1 },
+
+  // --- Deck the Halls ---
+  { m: 79, b: 48, d: 1.5, sleigh: true }, { m: 77, b: 0, d: 0.5 }, { m: 76, b: 52, d: 1, sleigh: true }, { m: 74, b: 0, d: 1 },
+  { m: 72, b: 48, d: 1, sleigh: true }, { m: 74, b: 0, d: 1 }, { m: 76, b: 55, d: 1, sleigh: true }, { m: 72, b: 0, d: 1 },
+  { m: 74, b: 53, d: 0.5, sleigh: true }, { m: 76, b: 0, d: 0.5 }, { m: 77, b: 0, d: 0.5 }, { m: 74, b: 0, d: 0.5 }, { m: 76, b: 55, d: 1.5, sleigh: true }, { m: 74, b: 0, d: 0.5 },
+  { m: 72, b: 48, d: 1, sleigh: true }, { m: 71, b: 55, d: 1 }, { m: 72, b: 48, d: 2, sleigh: true },
+
+  { m: 79, b: 48, d: 1.5, sleigh: true }, { m: 77, b: 0, d: 0.5 }, { m: 76, b: 52, d: 1, sleigh: true }, { m: 74, b: 0, d: 1 },
+  { m: 72, b: 48, d: 1, sleigh: true }, { m: 74, b: 0, d: 1 }, { m: 76, b: 55, d: 1, sleigh: true }, { m: 72, b: 0, d: 1 },
+  { m: 74, b: 53, d: 0.5, sleigh: true }, { m: 76, b: 0, d: 0.5 }, { m: 77, b: 0, d: 0.5 }, { m: 74, b: 0, d: 0.5 }, { m: 76, b: 55, d: 1.5, sleigh: true }, { m: 74, b: 0, d: 0.5 },
+  { m: 72, b: 48, d: 1, sleigh: true }, { m: 71, b: 55, d: 1 }, { m: 72, b: 48, d: 2, sleigh: true }
+];
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (AudioContext) {
+      audioCtx = new AudioContext();
+      noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.08, audioCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  if (audioCtx && musicEnabled && !musicSchedulerId) {
+    nextMusicNoteTime = audioCtx.currentTime + 0.06;
+    musicSchedulerId = setInterval(scheduleMusicNotes, 90);
+  }
+}
+
+function scheduleMusicNotes() {
+  if (!audioCtx || !musicEnabled || audioCtx.state !== "running") return;
+  const stepDur = 0.235;
+  while (nextMusicNoteTime < audioCtx.currentTime + 0.25) {
+    const evt = CHRISTMAS_SONG[musicStepIndex];
+    const durSec = evt.d * stepDur;
+
+    if (evt.m > 0) {
+      const osc = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc2.type = "sine";
+      const freq = midiToFreq(evt.m);
+      osc.frequency.setValueAtTime(freq, nextMusicNoteTime);
+      osc2.frequency.setValueAtTime(freq * 2, nextMusicNoteTime);
+
+      gain.gain.setValueAtTime(0.001, nextMusicNoteTime);
+      gain.gain.linearRampToValueAtTime(0.055, nextMusicNoteTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, nextMusicNoteTime + Math.min(0.65, durSec * 1.15));
+
+      const g2 = audioCtx.createGain();
+      g2.gain.value = 0.22;
+      osc.connect(gain);
+      osc2.connect(g2);
+      g2.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(nextMusicNoteTime);
+      osc2.start(nextMusicNoteTime);
+      osc.stop(nextMusicNoteTime + Math.min(0.7, durSec * 1.2));
+      osc2.stop(nextMusicNoteTime + Math.min(0.7, durSec * 1.2));
+    }
+
+    if (evt.b > 0) {
+      const bassOsc = audioCtx.createOscillator();
+      const bassGain = audioCtx.createGain();
+      bassOsc.type = "sine";
+      bassOsc.frequency.setValueAtTime(midiToFreq(evt.b), nextMusicNoteTime);
+      bassGain.gain.setValueAtTime(0.001, nextMusicNoteTime);
+      bassGain.gain.linearRampToValueAtTime(0.048, nextMusicNoteTime + 0.02);
+      bassGain.gain.exponentialRampToValueAtTime(0.001, nextMusicNoteTime + Math.max(0.32, durSec));
+      bassOsc.connect(bassGain);
+      bassGain.connect(audioCtx.destination);
+      bassOsc.start(nextMusicNoteTime);
+      bassOsc.stop(nextMusicNoteTime + Math.max(0.34, durSec + 0.02));
+    }
+
+    if (evt.sleigh && noiseBuffer) {
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 6500;
+      filter.Q.value = 4;
+      const ng = audioCtx.createGain();
+      ng.gain.setValueAtTime(0.018, nextMusicNoteTime);
+      ng.gain.exponentialRampToValueAtTime(0.0005, nextMusicNoteTime + 0.075);
+      src.connect(filter);
+      filter.connect(ng);
+      ng.connect(audioCtx.destination);
+      src.start(nextMusicNoteTime);
+    }
+
+    nextMusicNoteTime += durSec;
+    musicStepIndex = (musicStepIndex + 1) % CHRISTMAS_SONG.length;
+  }
+}
+
+function playSmashSound(hitSomething) {
+  if (!sfxEnabled) return;
+  ensureAudio();
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = hitSomething ? "triangle" : "sine";
+  osc.frequency.setValueAtTime(hitSomething ? 190 : 280, now);
+  osc.frequency.exponentialRampToValueAtTime(hitSomething ? 55 : 110, now + 0.11);
+  gain.gain.setValueAtTime(hitSomething ? 0.22 : 0.09, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.13);
+}
+
+function playSweaterChime() {
+  if (!sfxEnabled) return;
+  ensureAudio();
+  if (!audioCtx) return;
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach((freq, i) => {
+    const now = audioCtx.currentTime + i * 0.065;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.27);
+  });
+}
+
+function playVictoryFanfare() {
+  if (!sfxEnabled) return;
+  ensureAudio();
+  if (!audioCtx) return;
+  const notes = [523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
+  const times = [0, 0.1, 0.2, 0.34, 0.44, 0.56];
+  notes.forEach((freq, i) => {
+    const now = audioCtx.currentTime + times[i];
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.38);
+  });
+}
+
+function toggleMusic() {
+  musicEnabled = !musicEnabled;
+  const btn = document.getElementById("musicBtn");
+  btn.textContent = musicEnabled ? "🎵 Music On" : "🎵 Music Off";
+  btn.classList.toggle("active", musicEnabled);
+  if (musicEnabled) {
+    ensureAudio();
+    if (audioCtx) nextMusicNoteTime = audioCtx.currentTime + 0.05;
+  }
+}
+
+function toggleSfx() {
+  sfxEnabled = !sfxEnabled;
+  const btn = document.getElementById("muteBtn");
+  btn.textContent = sfxEnabled ? "🔊 SFX On" : "🔇 SFX Off";
+  btn.classList.toggle("active", sfxEnabled);
+}
+
+function toggleHint() {
+  hintActive = !hintActive;
+  document.getElementById("hintBtn").classList.toggle("active", hintActive);
+}
+
+// ============================================================================
+// PORTRAITS FOR IMAGE-ONLY CHARACTER SELECT
+// ============================================================================
+function drawCharacterPortrait(targetCtx, who, w, h) {
+  targetCtx.save();
+  targetCtx.clearRect(0, 0, w, h);
+  targetCtx.scale(w / 136, h / 152);
+
+  const bw = 136, bh = 152;
+  const bg = targetCtx.createLinearGradient(0, 0, 0, bh);
+  bg.addColorStop(0, "#38bdf8");
+  bg.addColorStop(1, "#0284c7");
+  targetCtx.fillStyle = bg;
+  targetCtx.fillRect(0, 0, bw, bh);
+
+  targetCtx.fillStyle = "rgba(255,255,255,0.65)";
+  [[18, 20, 2.6], [116, 26, 2.2], [26, 88, 2], [112, 95, 2.6]].forEach(([x, y, r]) => {
+    targetCtx.beginPath(); targetCtx.arc(x, y, r, 0, Math.PI * 2); targetCtx.fill();
+  });
+
+  const cx = bw / 2;
+
+  if (who === "maya") {
+    targetCtx.fillStyle = "#3b2316";
+    targetCtx.beginPath();
+    targetCtx.moveTo(cx - 35, 42);
+    targetCtx.quadraticCurveTo(cx - 43, 86, cx - 37, 130);
+    targetCtx.lineTo(cx + 37, 130);
+    targetCtx.quadraticCurveTo(cx + 43, 86, cx + 35, 42);
+    targetCtx.arc(cx, 44, 35, 0, Math.PI, true);
+    targetCtx.fill();
+
+    targetCtx.fillStyle = "#f4c29f";
+    targetCtx.fillRect(cx - 9, 76, 18, 18);
+
+    targetCtx.fillStyle = "#f8fafc";
+    targetCtx.beginPath();
+    targetCtx.moveTo(cx - 42, 152);
+    targetCtx.lineTo(cx - 34, 96);
+    targetCtx.lineTo(cx + 34, 96);
+    targetCtx.lineTo(cx + 42, 152);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    targetCtx.fillStyle = "#1e3a5f";
+    targetCtx.beginPath();
+    targetCtx.moveTo(cx - 44, 152);
+    targetCtx.lineTo(cx - 38, 96);
+    targetCtx.lineTo(cx - 14, 92);
+    targetCtx.lineTo(cx - 2, 134);
+    targetCtx.lineTo(cx - 2, 152);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    targetCtx.beginPath();
+    targetCtx.moveTo(cx + 44, 152);
+    targetCtx.lineTo(cx + 38, 96);
+    targetCtx.lineTo(cx + 14, 92);
+    targetCtx.lineTo(cx + 2, 134);
+    targetCtx.lineTo(cx + 2, 152);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    targetCtx.fillStyle = "#f7cbb0";
+    targetCtx.beginPath();
+    targetCtx.ellipse(cx, 54, 24, 28, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    targetCtx.fillStyle = "#4a2c1a";
+    targetCtx.beginPath();
+    targetCtx.ellipse(cx - 15, 36, 15, 13, -0.35, 0, Math.PI * 2);
+    targetCtx.ellipse(cx + 15, 36, 15, 13, 0.35, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    targetCtx.fillStyle = "#2b170b";
+    targetCtx.beginPath();
+    targetCtx.arc(cx - 9, 55, 3.4, 0, Math.PI * 2);
+    targetCtx.arc(cx + 9, 55, 3.4, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.fillStyle = "#fff";
+    targetCtx.beginPath();
+    targetCtx.arc(cx - 8, 54, 1.1, 0, Math.PI * 2);
+    targetCtx.arc(cx + 10, 54, 1.1, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.fillStyle = "rgba(244, 114, 182, 0.35)";
+    targetCtx.beginPath();
+    targetCtx.arc(cx - 15, 62, 4, 0, Math.PI * 2);
+    targetCtx.arc(cx + 15, 62, 4, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.strokeStyle = "#b95757";
+    targetCtx.lineWidth = 2.2;
+    targetCtx.beginPath();
+    targetCtx.arc(cx, 63, 7, 0.2, Math.PI - 0.2);
+    targetCtx.stroke();
+  } else {
+    targetCtx.fillStyle = "#e5ae87";
+    targetCtx.fillRect(cx - 9, 76, 18, 18);
+
+    targetCtx.fillStyle = "#0284c7";
+    targetCtx.beginPath();
+    targetCtx.moveTo(cx - 46, 152);
+    targetCtx.lineTo(cx - 39, 96);
+    targetCtx.lineTo(cx + 39, 96);
+    targetCtx.lineTo(cx + 46, 152);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    targetCtx.strokeStyle = "#e0f2fe";
+    targetCtx.lineWidth = 3;
+    targetCtx.beginPath();
+    targetCtx.moveTo(cx - 15, 95);
+    targetCtx.lineTo(cx, 110);
+    targetCtx.lineTo(cx + 15, 95);
+    targetCtx.stroke();
+    targetCtx.beginPath();
+    targetCtx.moveTo(cx - 44, 134);
+    targetCtx.lineTo(cx - 30, 136);
+    targetCtx.moveTo(cx + 44, 134);
+    targetCtx.lineTo(cx + 30, 136);
+    targetCtx.stroke();
+
+    targetCtx.fillStyle = "#ecc09d";
+    targetCtx.beginPath();
+    targetCtx.ellipse(cx, 54, 24, 28, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    targetCtx.fillStyle = "#18181b";
+    targetCtx.beginPath();
+    targetCtx.moveTo(cx - 26, 48);
+    targetCtx.lineTo(cx - 28, 28);
+    targetCtx.lineTo(cx - 15, 20);
+    targetCtx.lineTo(cx - 4, 16);
+    targetCtx.lineTo(cx + 8, 18);
+    targetCtx.lineTo(cx + 22, 22);
+    targetCtx.lineTo(cx + 28, 36);
+    targetCtx.lineTo(cx + 24, 50);
+    targetCtx.quadraticCurveTo(cx + 12, 34, cx, 36);
+    targetCtx.quadraticCurveTo(cx - 14, 34, cx - 26, 48);
+    targetCtx.fill();
+
+    targetCtx.strokeStyle = "#18181b";
+    targetCtx.lineWidth = 3.2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(cx - 16, 48); targetCtx.lineTo(cx - 5, 47);
+    targetCtx.moveTo(cx + 5, 47); targetCtx.lineTo(cx + 16, 48);
+    targetCtx.stroke();
+
+    targetCtx.fillStyle = "#2b170b";
+    targetCtx.beginPath();
+    targetCtx.arc(cx - 9, 55, 3.4, 0, Math.PI * 2);
+    targetCtx.arc(cx + 9, 55, 3.4, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.fillStyle = "#fff";
+    targetCtx.beginPath();
+    targetCtx.arc(cx - 8, 54, 1.1, 0, Math.PI * 2);
+    targetCtx.arc(cx + 10, 54, 1.1, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    targetCtx.strokeStyle = "#9a5b3b";
+    targetCtx.lineWidth = 2.2;
+    targetCtx.beginPath();
+    targetCtx.arc(cx, 64, 8, 0.2, Math.PI - 0.2);
+    targetCtx.stroke();
+  }
+  targetCtx.restore();
+}
+
+drawCharacterPortrait(document.getElementById("portraitMaya").getContext("2d"), "maya", 216, 236);
+drawCharacterPortrait(document.getElementById("portraitLeo").getContext("2d"), "leo", 216, 236);
+
+function selectCharacter(who) {
+  selectedChar = who;
+  document.getElementById("selectMaya").classList.toggle("selected", who === "maya");
+  document.getElementById("selectLeo").classList.toggle("selected", who === "leo");
+  ensureAudio();
+}
+
+// ============================================================================
+// TITLE SCREEN BACKGROUND (Matches Front Desk Skyscraper + Holiday Theme)
+// ============================================================================
+const titleSnow = Array.from({ length: 110 }, () => ({
+  x: Math.random(),
+  y: Math.random(),
+  r: 1.5 + Math.random() * 3,
+  s: 0.04 + Math.random() * 0.08,
+  w: Math.random() * Math.PI * 2
+}));
+
+function draw3DTextLetters(text, centerX, baseY, fontSize, colors, spacing) {
+  ctx.save();
+  ctx.font = `900 ${fontSize}px "Arial Black", "Segoe UI", sans-serif`;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+
+  const totalW = (text.length - 1) * spacing;
+  const startX = centerX - totalW / 2;
+
+  for (let i = 0; i < text.length; i++) {
+    const lx = startX + i * spacing;
+    const ch = text[i];
+    const col = colors[i % colors.length];
+    ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+    ctx.fillText(ch, lx + 3, baseY + 4);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = Math.max(2, fontSize * 0.08);
+    ctx.strokeText(ch, lx, baseY);
+    ctx.fillStyle = col;
+    ctx.fillText(ch, lx, baseY);
+  }
+  ctx.restore();
+}
+
+function drawHolidayTree(x, y, scale, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = "#78350f";
+  ctx.fillRect(-7, 20, 14, 18);
+
+  const tiers = [
+    { y: 24, w: 36, h: 30, col: "#15803d" },
+    { y: 4, w: 30, h: 28, col: "#16a34a" },
+    { y: -14, w: 22, h: 26, col: "#22c55e" }
+  ];
+  tiers.forEach(tr => {
+    ctx.fillStyle = tr.col;
+    ctx.beginPath();
+    ctx.moveTo(0, tr.y - tr.h);
+    ctx.lineTo(-tr.w, tr.y);
+    ctx.lineTo(tr.w, tr.y);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  const lightCols = ["#ef4444", "#facc15", "#38bdf8", "#f472b6"];
+  const pts = [[-14, 14], [12, 16], [0, 8], [-10, -2], [11, -1], [-4, -14], [6, -15]];
+  pts.forEach(([px, py], i) => {
+    const pulse = 0.6 + 0.4 * Math.sin(t * 5 + i * 1.4);
+    ctx.fillStyle = lightCols[i % lightCols.length];
+    ctx.globalAlpha = pulse;
+    ctx.beginPath();
+    ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  ctx.fillStyle = "#facc15";
+  ctx.beginPath();
+  ctx.arc(0, -42, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawTitleScreen(dt) {
+  const sky = ctx.createLinearGradient(0, 0, 0, viewH);
+  sky.addColorStop(0, "#0ea5e9");
+  sky.addColorStop(0.6, "#38bdf8");
+  sky.addColorStop(1, "#bae6fd");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, viewW, viewH);
+
+  function drawCloud(cx, cy, sc) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.beginPath();
+    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.arc(-32, 8, 25, 0, Math.PI * 2);
+    ctx.arc(34, 10, 27, 0, Math.PI * 2);
+    ctx.arc(62, 16, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  drawCloud(viewW * 0.14, viewH * 0.14, 1.1);
+  drawCloud(viewW * 0.85, viewH * 0.2, 1.05);
+  drawCloud(viewW * 0.78, viewH * 0.44, 0.85);
+
+  const groundY = viewH * 0.86;
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillRect(0, viewH * 0.36, viewW * 0.26, groundY - viewH * 0.36);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.fillRect(0, viewH * 0.36, viewW * 0.26, 10);
+  for (let wy = viewH * 0.41; wy < groundY - 40; wy += 36) {
+    for (let wx = 18; wx < viewW * 0.23; wx += 44) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(wx, wy, 28, 20);
+    }
+  }
+
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(viewW * 0.74, viewH * 0.42, viewW * 0.26, groundY - viewH * 0.42);
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(viewW * 0.74, viewH * 0.42, viewW * 0.26, 10);
+  for (let wy = viewH * 0.47; wy < groundY - 40; wy += 34) {
+    for (let wx = viewW * 0.77; wx < viewW - 25; wx += 42) {
+      ctx.fillStyle = "#7dd3fc";
+      ctx.fillRect(wx, wy, 26, 18);
+    }
+  }
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(0, groundY, viewW, viewH - groundY);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, groundY, viewW, 12);
+
+  const bW = Math.min(340, viewW * 0.56);
+  const bTop = Math.max(44, viewH * 0.055);
+  const bH = groundY - bTop;
+  const bX = viewW / 2 - bW / 2;
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 3;
+  ctx.fillRect(bX, bTop, bW, bH);
+  ctx.strokeRect(bX, bTop, bW, bH);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(bX - 6, bTop - 6, bW + 12, 12);
+
+  const cols = 5, rows = 10, padX = 18;
+  const winAreaW = bW - padX * 2;
+  const winW = (winAreaW - (cols - 1) * 6) / cols;
+  const winTop = bTop + 18;
+  const winBottom = groundY - 58;
+  const winH = ((winBottom - winTop) / rows) - 7;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const wx = bX + padX + c * (winW + 6);
+      const wy = winTop + r * (winH + 7);
+      const g = ctx.createLinearGradient(wx, wy, wx + winW, wy + winH);
+      g.addColorStop(0, "#0284c7");
+      g.addColorStop(0.5, "#38bdf8");
+      g.addColorStop(1, "#0369a1");
+      ctx.fillStyle = g;
+      ctx.fillRect(wx, wy, winW, winH);
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.beginPath();
+      ctx.moveTo(wx, wy);
+      ctx.lineTo(wx + winW * 0.6, wy);
+      ctx.lineTo(wx, wy + winH * 0.75);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  const bulbColors = ["#ef4444", "#facc15", "#22c55e", "#38bdf8", "#a855f7"];
+  [bTop + 10, bTop + bH * 0.21].forEach((ly, rowIdx) => {
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bX + 6, ly);
+    ctx.lineTo(bX + bW - 6, ly);
+    ctx.stroke();
+    for (let lx = bX + 16, idx = 0; lx < bX + bW - 12; lx += 22, idx++) {
+      const on = Math.sin(globalTime * 4 + idx + rowIdx) > -0.2;
+      ctx.fillStyle = bulbColors[idx % bulbColors.length];
+      ctx.globalAlpha = on ? 1 : 0.35;
+      ctx.beginPath();
+      ctx.arc(lx, ly + 4, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  });
+
+  const maangCols = ["#0ea5e9", "#ef4444", "#65a30d", "#f97316", "#9333ea"];
+  draw3DTextLetters("MAANG", viewW / 2, bTop - 8, Math.min(34, bW * 0.115), maangCols, Math.min(34, bW * 0.11));
+
+  const mX = viewW / 2 - Math.min(34, bW * 0.11) * 2;
+  ctx.save();
+  ctx.translate(mX - 4, bTop - 25);
+  ctx.rotate(-0.2);
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath(); ctx.moveTo(-11, 6); ctx.lineTo(0, -14); ctx.lineTo(11, 6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(-12, 4, 24, 5);
+  ctx.beginPath(); ctx.arc(0, -14, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  draw3DTextLetters("MAANG", viewW / 2, bTop + bH * 0.27, Math.min(44, bW * 0.15), maangCols, Math.min(46, bW * 0.15));
+
+  const frontCols = ["#facc15", "#65a30d", "#f97316", "#eab308", "#a855f7"];
+  const deskCols = ["#f97316", "#0ea5e9", "#84cc16", "#ef4444"];
+  draw3DTextLetters("Front", viewW / 2, bTop + bH * 0.39, Math.min(42, bW * 0.145), frontCols, Math.min(40, bW * 0.132));
+  draw3DTextLetters("Desk", viewW / 2, bTop + bH * 0.50, Math.min(42, bW * 0.145), deskCols, Math.min(42, bW * 0.136));
+
+  const doorW = 86, doorH = 48;
+  ctx.fillStyle = "#0284c7";
+  ctx.fillRect(viewW / 2 - doorW / 2, groundY - doorH, doorW, doorH);
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(viewW / 2 - doorW / 2, groundY - doorH, doorW, doorH);
+  ctx.beginPath(); ctx.moveTo(viewW / 2, groundY - doorH); ctx.lineTo(viewW / 2, groundY); ctx.stroke();
+
+  ctx.strokeStyle = "#16a34a";
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(viewW / 2, groundY - doorH - 2, 12, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath(); ctx.arc(viewW / 2, groundY - doorH + 9, 4, 0, Math.PI * 2); ctx.fill();
+
+  drawHolidayTree(bX - 38, groundY - 36, 1.1, globalTime);
+  drawHolidayTree(bX + bW + 38, groundY - 36, 1.1, globalTime + 1.5);
+
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  titleSnow.forEach(s => {
+    s.y += s.s * dt;
+    s.x += Math.sin(globalTime * 1.2 + s.w) * 0.015 * dt;
+    if (s.y > 1.02) { s.y = -0.02; s.x = Math.random(); }
+    ctx.beginPath();
+    ctx.arc(s.x * viewW, s.y * viewH, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+// ============================================================================
+// OFFICE WORLD, COWORKERS & CHRISTMAS ACTIVITIES
+// ============================================================================
+const WORLD_W = 2200;
+const WORLD_H = 1450;
+
+const SWEATER_DEFS = [
+  { id: 0, icon: "🎄", name: "404: Chimney Not Found" },
+  { id: 1, icon: "📈", name: "MAANG Stock-ings" },
+  { id: 2, icon: "🦌", name: "Merge Conflictmas" },
+  { id: 3, icon: "☕", name: "North Pole Standup" },
+  { id: 4, icon: "👑", name: "CEO's Golden Synergy" },
+  { id: 5, icon: "🤖", name: "AI Reindeer Knit" },
+  { id: 6, icon: "💻", name: "VP's Dark Mode Sweater" },
+  { id: 7, icon: "⚡", name: "Zero Latency Fleece" },
+  { id: 8, icon: "💰", name: "CFO's Holiday Write-Off" },
+  { id: 9, icon: "🏓", name: "Ping-Pong Champion Knit" }
+];
+
+const ZONES = [
+  { name: "CEO Office", x: 24, y: 24, w: 696, h: 416 },
+  { name: "VP of Engineering Office", x: 720, y: 24, w: 740, h: 416 },
+  { name: "CFO Office", x: 1460, y: 24, w: 716, h: 416 },
+  { name: "Break Room & Lounge", x: 24, y: 1010, w: 696, h: 416 },
+  { name: "Front Desk Lobby", x: 720, y: 1010, w: 740, h: 416 },
+  { name: "Server & Swag Bay", x: 1460, y: 1010, w: 716, h: 416 },
+  { name: "Open Cubicles & Atrium", x: 24, y: 440, w: 2152, h: 570 }
+];
+
+let solids = [];
+let trees = [];
+let plants = [];
+let containers = [];
+let particles = [];
+let popups = [];
+let coworkers = [];
+let musicNotes = [];
+
+function buildOfficeWorld() {
+  solids = [];
+  trees = [];
+  plants = [];
+  containers = [];
+  particles = [];
+  popups = [];
+  coworkers = [];
+  musicNotes = [];
+
+  // Outer perimeter walls
+  solids.push({ x: 0, y: 0, w: WORLD_W, h: 24, kind: "wall" });
+  solids.push({ x: 0, y: WORLD_H - 24, w: WORLD_W, h: 24, kind: "wall" });
+  solids.push({ x: 0, y: 0, w: 24, h: WORLD_H, kind: "wall" });
+  solids.push({ x: WORLD_W - 24, y: 0, w: 24, h: WORLD_H, kind: "wall" });
+
+  // Executive Suite dividing & bottom walls (140px doorways)
+  solids.push({ x: 710, y: 24, w: 20, h: 416, kind: "wall" });
+  solids.push({ x: 1450, y: 24, w: 20, h: 416, kind: "wall" });
+  solids.push({ x: 24, y: 430, w: 286, h: 20, kind: "wall" });
+  solids.push({ x: 450, y: 430, w: 270, h: 20, kind: "wall" });
+  solids.push({ x: 720, y: 430, w: 300, h: 20, kind: "wall" });
+  solids.push({ x: 1160, y: 430, w: 300, h: 20, kind: "wall" });
+  solids.push({ x: 1460, y: 430, w: 290, h: 20, kind: "wall" });
+  solids.push({ x: 1890, y: 430, w: 286, h: 20, kind: "wall" });
+
+  // Bottom Row walls
+  solids.push({ x: 710, y: 1010, w: 20, h: 416, kind: "wall" });
+  solids.push({ x: 1450, y: 1010, w: 20, h: 416, kind: "wall" });
+  solids.push({ x: 24, y: 1000, w: 286, h: 20, kind: "wall" });
+  solids.push({ x: 450, y: 1000, w: 270, h: 20, kind: "wall" });
+  solids.push({ x: 720, y: 1000, w: 120, h: 22, kind: "wall" });
+  solids.push({ x: 1340, y: 1000, w: 120, h: 22, kind: "wall" });
+  solids.push({ x: 1460, y: 1000, w: 290, h: 20, kind: "wall" });
+  solids.push({ x: 1890, y: 1000, w: 286, h: 20, kind: "wall" });
+
+  // --- CEO OFFICE ---
+  solids.push({ x: 260, y: 115, w: 210, h: 72, kind: "execDesk", label: "CEO" });
+  solids.push({ x: 65, y: 210, w: 105, h: 55, kind: "couch" });
+  trees.push({ x: 625, y: 115, r: 22 });
+  solids.push({ x: 605, y: 95, w: 40, h: 40, kind: "treeTrunk" });
+  plants.push({ x: 65, y: 95 });
+
+  // --- VP OFFICE ---
+  solids.push({ x: 985, y: 115, w: 210, h: 68, kind: "techDesk", label: "VP OF ENG" });
+  solids.push({ x: 770, y: 220, w: 85, h: 55, kind: "beanbag" });
+  trees.push({ x: 1375, y: 115, r: 22 });
+  solids.push({ x: 1355, y: 95, w: 40, h: 40, kind: "treeTrunk" });
+  plants.push({ x: 770, y: 95 });
+
+  // --- CFO OFFICE ---
+  solids.push({ x: 1720, y: 115, w: 200, h: 72, kind: "execDesk", label: "CFO" });
+  solids.push({ x: 2065, y: 55, w: 75, h: 68, kind: "safe" });
+  trees.push({ x: 1545, y: 115, r: 22 });
+  solids.push({ x: 1525, y: 95, w: 40, h: 40, kind: "treeTrunk" });
+  plants.push({ x: 2115, y: 175 });
+
+  // --- CUBICLES (8 open-plan cubicles) ---
+  const cubicles = [
+    { x: 390, y: 575, open: "bottom" },
+    { x: 590, y: 575, open: "bottom" },
+    { x: 390, y: 815, open: "top" },
+    { x: 590, y: 815, open: "top" },
+    { x: 1430, y: 575, open: "bottom" },
+    { x: 1630, y: 575, open: "bottom" },
+    { x: 1430, y: 815, open: "top" },
+    { x: 1630, y: 815, open: "top" }
+  ];
+  cubicles.forEach((cb, idx) => {
+    const cw = 165, ch = 135, pt = 12;
+    solids.push({ x: cb.x, y: cb.y, w: pt, h: ch, kind: "cubicleWall" });
+    solids.push({ x: cb.x + cw - pt, y: cb.y, w: pt, h: ch, kind: "cubicleWall" });
+    if (cb.open === "bottom") {
+      solids.push({ x: cb.x, y: cb.y, w: cw, h: pt, kind: "cubicleWall" });
+      solids.push({ x: cb.x + 24, y: cb.y + 16, w: 116, h: 44, kind: "cubicleDesk", idx });
+    } else {
+      solids.push({ x: cb.x, y: cb.y + ch - pt, w: cw, h: pt, kind: "cubicleWall" });
+      solids.push({ x: cb.x + 24, y: cb.y + ch - 60, w: 116, h: 44, kind: "cubicleDesk", idx });
+    }
+  });
+
+  solids.push({ x: 332, y: 745, w: 32, h: 32, kind: "waterCooler" });
+  solids.push({ x: 1830, y: 745, w: 40, h: 34, kind: "printer" });
+
+  // Central Atrium Giant Tree + Left/Right Lounge Trees
+  trees.push({ x: 1090, y: 745, r: 28 });
+  solids.push({ x: 1066, y: 721, w: 48, h: 48, kind: "treeTrunk" });
+
+  solids.push({ x: 95, y: 630, w: 140, h: 75, kind: "collabTable" });
+  solids.push({ x: 105, y: 840, w: 100, h: 55, kind: "couch" });
+  trees.push({ x: 265, y: 540, r: 20 });
+  solids.push({ x: 247, y: 522, w: 36, h: 36, kind: "treeTrunk" });
+
+  solids.push({ x: 1935, y: 650, w: 135, h: 75, kind: "collabTable" });
+  trees.push({ x: 2070, y: 540, r: 20 });
+  solids.push({ x: 2052, y: 522, w: 36, h: 36, kind: "treeTrunk" });
+  plants.push({ x: 60, y: 925 });
+  plants.push({ x: 2115, y: 925 });
+
+  // --- FRONT DESK LOBBY ---
+  solids.push({ x: 965, y: 1185, w: 250, h: 72, kind: "frontDesk" });
+  trees.push({ x: 805, y: 1335, r: 22 });
+  solids.push({ x: 785, y: 1315, w: 40, h: 40, kind: "treeTrunk" });
+  trees.push({ x: 1375, y: 1335, r: 22 });
+  solids.push({ x: 1355, y: 1315, w: 40, h: 40, kind: "treeTrunk" });
+  plants.push({ x: 765, y: 1075 });
+  plants.push({ x: 1410, y: 1075 });
+
+  // --- BREAK ROOM ---
+  solids.push({ x: 55, y: 1055, w: 230, h: 60, kind: "snackBar" });
+  solids.push({ x: 150, y: 1225, w: 190, h: 95, kind: "pingPong" });
+  trees.push({ x: 620, y: 1125, r: 22 });
+  solids.push({ x: 600, y: 1105, w: 40, h: 40, kind: "treeTrunk" });
+
+  // --- SERVER & SWAG BAY ---
+  solids.push({ x: 1525, y: 1070, w: 68, h: 170, kind: "serverRack" });
+  solids.push({ x: 1525, y: 1270, w: 68, h: 115, kind: "serverRack" });
+  solids.push({ x: 1980, y: 1080, w: 130, h: 55, kind: "swagShelf" });
+  trees.push({ x: 2060, y: 1340, r: 20 });
+  solids.push({ x: 2042, y: 1322, w: 36, h: 36, kind: "treeTrunk" });
+
+  // --- ALL 10 SWEATERS IN HOLIDAY PRESENTS UNDER CHRISTMAS TREES ---
+  const spots = [
+    { x: 760, y: 1375, type: "present", color: "#ef4444", ribbon: "#facc15", sweaterId: 0 },
+    { x: 855, y: 1365, type: "present", color: "#16a34a", ribbon: "#ffffff", sweaterId: null },
+    { x: 1325, y: 1365, type: "present", color: "#0284c7", ribbon: "#facc15", sweaterId: null },
+    { x: 1410, y: 1375, type: "present", color: "#9333ea", ribbon: "#ffffff", sweaterId: null },
+    { x: 915, y: 1220, type: "box", sweaterId: null },
+
+    { x: 1028, y: 765, type: "present", color: "#dc2626", ribbon: "#facc15", sweaterId: 1 },
+    { x: 1150, y: 770, type: "present", color: "#22c55e", ribbon: "#ef4444", sweaterId: null },
+    { x: 1088, y: 812, type: "present", color: "#2563eb", ribbon: "#ffffff", sweaterId: null },
+    { x: 215, y: 580, type: "present", color: "#ea580c", ribbon: "#facc15", sweaterId: 2 },
+    { x: 300, y: 585, type: "present", color: "#16a34a", ribbon: "#ffffff", sweaterId: null },
+    { x: 2020, y: 585, type: "present", color: "#16a34a", ribbon: "#facc15", sweaterId: 3 },
+    { x: 2105, y: 590, type: "present", color: "#ef4444", ribbon: "#ffffff", sweaterId: null },
+
+    { x: 470, y: 670, type: "box", sweaterId: null },
+    { x: 672, y: 668, type: "box", sweaterId: null },
+    { x: 472, y: 842, type: "box", sweaterId: null },
+    { x: 672, y: 842, type: "box", sweaterId: null },
+    { x: 1510, y: 670, type: "box", sweaterId: null },
+    { x: 1712, y: 668, type: "box", sweaterId: null },
+    { x: 1512, y: 842, type: "box", sweaterId: null },
+    { x: 1712, y: 842, type: "box", sweaterId: null },
+
+    { x: 555, y: 150, type: "present", color: "#eab308", ribbon: "#dc2626", sweaterId: 4 },
+    { x: 655, y: 180, type: "present", color: "#16a34a", ribbon: "#facc15", sweaterId: null },
+    { x: 580, y: 200, type: "present", color: "#0ea5e9", ribbon: "#ffffff", sweaterId: 5 },
+    { x: 110, y: 345, type: "box", sweaterId: null },
+
+    { x: 1310, y: 150, type: "present", color: "#7c3aed", ribbon: "#38bdf8", sweaterId: 6 },
+    { x: 1405, y: 185, type: "present", color: "#ef4444", ribbon: "#ffffff", sweaterId: null },
+    { x: 1335, y: 205, type: "present", color: "#0284c7", ribbon: "#facc15", sweaterId: null },
+    { x: 800, y: 345, type: "box", sweaterId: null },
+
+    { x: 2005, y: 1365, type: "present", color: "#0284c7", ribbon: "#facc15", sweaterId: 7 },
+    { x: 2105, y: 1375, type: "present", color: "#22c55e", ribbon: "#ffffff", sweaterId: null },
+    { x: 1960, y: 1220, type: "box", sweaterId: null },
+    { x: 2025, y: 1220, type: "box", sweaterId: null },
+
+    { x: 1505, y: 175, type: "present", color: "#991b1b", ribbon: "#facc15", sweaterId: 8 },
+    { x: 1605, y: 160, type: "present", color: "#16a34a", ribbon: "#ffffff", sweaterId: null },
+    { x: 2065, y: 340, type: "box", sweaterId: null },
+
+    { x: 560, y: 1165, type: "present", color: "#ea580c", ribbon: "#ffffff", sweaterId: 9 },
+    { x: 650, y: 1185, type: "present", color: "#16a34a", ribbon: "#ef4444", sweaterId: null },
+    { x: 590, y: 1215, type: "present", color: "#ef4444", ribbon: "#facc15", sweaterId: null },
+    { x: 95, y: 1150, type: "box", sweaterId: null }
+  ];
+
+  spots.forEach((sp, i) => {
+    containers.push({
+      id: i,
+      x: sp.x,
+      y: sp.y,
+      w: sp.type === "present" ? 34 : 38,
+      h: sp.type === "present" ? 34 : 36,
+      type: sp.type,
+      color: sp.color || "#c28e5c",
+      ribbon: sp.ribbon || "#854d0e",
+      sweaterId: sp.sweaterId,
+      smashed: false
+    });
+  });
+
+  // --- COWORKERS WALKING AROUND & CHRISTMAS ACTIVITIES ---
+  coworkers = [
+    {
+      role: "pingpong", x: 126, y: 1272, shirt: "#dc2626", hair: "#27272a", skin: "#f4c29f",
+      facingX: 1, facingY: 0, activity: "pingpong", bubble: "", bubbleTimer: 0
+    },
+    {
+      role: "pingpong", x: 364, y: 1272, shirt: "#16a34a", hair: "#78350f", skin: "#d99b72",
+      facingX: -1, facingY: 0, activity: "pingpong", bubble: "", bubbleTimer: 0
+    },
+    {
+      role: "caroler", x: 1005, y: 710, shirt: "#b91c1c", hair: "#4a2c1a", skin: "#f7cbb0",
+      facingX: 1, facingY: 0.3, activity: "carol", bubble: "", bubbleTimer: 0, santaHat: true
+    },
+    {
+      role: "caroler", x: 1175, y: 710, shirt: "#15803d", hair: "#18181b", skin: "#ecc09d",
+      facingX: -1, facingY: 0.3, activity: "carol", bubble: "", bubbleTimer: 0, santaHat: true
+    },
+    {
+      role: "santa", x: 745, y: 492, shirt: "#7c3aed", hair: "#92400e", skin: "#f7cbb0",
+      facingX: 1, facingY: 0, activity: "exchange", bubble: "", bubbleTimer: 0
+    },
+    {
+      role: "santa", x: 798, y: 492, shirt: "#0284c7", hair: "#18181b", skin: "#c68b63",
+      facingX: -1, facingY: 0, activity: "exchange", bubble: "", bubbleTimer: 0
+    },
+    {
+      role: "walker", shirt: "#eab308", hair: "#3f2e21", skin: "#f4c29f", speed: 78, pause: 0,
+      holding: "coffee", wpIdx: 0,
+      waypoints: [{ x: 890, y: 940 }, { x: 890, y: 495 }, { x: 1290, y: 495 }, { x: 1290, y: 940 }],
+      x: 890, y: 940, facingX: 0, facingY: -1, walkAnim: 0, bubble: "", bubbleTimer: 1.5
+    },
+    {
+      role: "walker", shirt: "#ec4899", hair: "#18181b", skin: "#ecc09d", speed: 72, pause: 0,
+      holding: "gift", wpIdx: 0,
+      waypoints: [{ x: 310, y: 960 }, { x: 310, y: 760 }, { x: 860, y: 760 }, { x: 860, y: 1090 }, { x: 380, y: 1090 }],
+      x: 310, y: 960, facingX: 0, facingY: -1, walkAnim: 0, bubble: "", bubbleTimer: 4
+    },
+    {
+      role: "walker", shirt: "#14b8a6", hair: "#5c3a21", skin: "#f7cbb0", speed: 70, pause: 0,
+      holding: "coffee", wpIdx: 0,
+      waypoints: [{ x: 1310, y: 765 }, { x: 1850, y: 765 }, { x: 1850, y: 495 }, { x: 1310, y: 495 }],
+      x: 1310, y: 765, facingX: 1, facingY: 0, walkAnim: 0, bubble: "", bubbleTimer: 6
+    },
+    {
+      role: "walker", shirt: "#f97316", hair: "#18181b", skin: "#d99b72", speed: 68, pause: 0,
+      holding: "none", wpIdx: 0, santaHat: true,
+      waypoints: [{ x: 1650, y: 1200 }, { x: 1890, y: 1200 }, { x: 1890, y: 960 }, { x: 1650, y: 960 }],
+      x: 1650, y: 1200, facingX: 1, facingY: 0, walkAnim: 0, bubble: "", bubbleTimer: 8
+    },
+    {
+      role: "walker", shirt: "#6366f1", hair: "#78350f", skin: "#f4c29f", speed: 65, pause: 0,
+      holding: "coffee", wpIdx: 0,
+      waypoints: [{ x: 470, y: 1120 }, { x: 470, y: 1350 }, { x: 200, y: 1350 }, { x: 180, y: 1150 }],
+      x: 470, y: 1120, facingX: 0, facingY: 1, walkAnim: 0, bubble: "", bubbleTimer: 5
+    }
+  ];
+}
+
+// ============================================================================
+// PLAYER & GAMEPLAY LOGIC
+// ============================================================================
+const player = {
+  x: 1090,
+  y: 1125,
+  r: 15,
+  speed: 270,
+  facingX: 0,
+  facingY: -1,
+  walkAnim: 0,
+  smashTimer: 0,
+  smashCooldown: 0
+};
+
+const keys = {};
+let foundSweaters = new Set();
+let boxesSmashed = 0;
+let startTimestamp = 0;
+let camera = { x: 0, y: 0, shake: 0 };
+let toastTimer = null;
+
+window.addEventListener("keydown", e => {
+  keys[e.code] = true;
+  if (gameState === "title" && e.code === "Enter") {
+    startGame();
+  } else if (gameState === "playing") {
+    if (e.code === "Space" || e.code === "KeyE") {
+      e.preventDefault();
+      triggerSmash();
+    } else if (e.code === "KeyH") {
+      toggleHint();
+    }
+  }
+});
+window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+canvas.addEventListener("mousedown", () => {
+  if (gameState === "playing") {
+    ensureAudio();
+    triggerSmash();
+  }
+});
+
+const touchDirs = { up: false, down: false, left: false, right: false };
+document.querySelectorAll(".dpad-btn").forEach(btn => {
+  const dir = btn.dataset.dir;
+  btn.addEventListener("touchstart", e => { e.preventDefault(); touchDirs[dir] = true; });
+  btn.addEventListener("touchend", e => { e.preventDefault(); touchDirs[dir] = false; });
+  btn.addEventListener("touchcancel", () => { touchDirs[dir] = false; });
+});
+document.getElementById("touchSmashBtn").addEventListener("touchstart", e => {
+  e.preventDefault();
+  ensureAudio();
+  triggerSmash();
+});
+
+function buildSweaterHUD() {
+  const wrap = document.getElementById("sweaterSlots");
+  wrap.innerHTML = "";
+  SWEATER_DEFS.forEach(sw => {
+    const div = document.createElement("div");
+    div.className = "sweater-slot";
+    div.id = "slot-" + sw.id;
+    div.title = sw.name;
+    div.textContent = "❓";
+    wrap.appendChild(div);
+  });
+  document.getElementById("sweaterCountText").textContent = "0";
+}
+
+function showToast(icon, title, desc) {
+  const box = document.getElementById("toastBox");
+  document.getElementById("toastIcon").textContent = icon;
+  document.getElementById("toastTitle").textContent = title;
+  document.getElementById("toastDesc").textContent = desc;
+  box.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.remove("show"), 2600);
+}
+
+function startGame() {
+  ensureAudio();
+  buildOfficeWorld();
+  buildSweaterHUD();
+  foundSweaters = new Set();
+  boxesSmashed = 0;
+  startTimestamp = performance.now();
+  player.x = 1090;
+  player.y = 1125;
+  player.facingX = 0;
+  player.facingY = -1;
+  player.smashTimer = 0;
+  player.smashCooldown = 0;
+  hintActive = false;
+  document.getElementById("hintBtn").classList.remove("active");
+
+  document.getElementById("titleOverlay").style.display = "none";
+  document.getElementById("victoryOverlay").classList.remove("show");
+  document.getElementById("hud").style.display = "block";
+  gameState = "playing";
+  showToast("🎄", "Shift Started!", "Press Space near presents under Christmas trees to unwrap them!");
+}
+
+function returnToTitle() {
+  gameState = "title";
+  document.getElementById("hud").style.display = "none";
+  document.getElementById("victoryOverlay").classList.remove("show");
+  document.getElementById("titleOverlay").style.display = "flex";
+}
+
+function replayGame() {
+  startGame();
+}
+
+const funnyEmptyMsgs = [
+  "Just bubble wrap & packing peanuts!",
+  "Found a half-eaten candy cane!",
+  "Empty MAANG swag crate — keep unwrapping!",
+  "Just 47 USB-C dongles!",
+  "Only an ergonomic mouse inside!",
+  "Holiday memo from HR: No sweater here!"
+];
+
+function triggerSmash() {
+  if (player.smashCooldown > 0) return;
+  player.smashTimer = 0.2;
+  player.smashCooldown = 0.24;
+
+  const reach = 64;
+  const hitCenterX = player.x + player.facingX * 26;
+  const hitCenterY = player.y + player.facingY * 26;
+  let hitAny = false;
+
+  containers.forEach(c => {
+    if (c.smashed) return;
+    const dx = c.x - hitCenterX;
+    const dy = c.y - hitCenterY;
+    const dist = Math.hypot(dx, dy);
+    const distP = Math.hypot(c.x - player.x, c.y - player.y);
+    if (dist < reach || distP < 54) {
+      c.smashed = true;
+      boxesSmashed++;
+      hitAny = true;
+      camera.shake = 7;
+
+      const pCount = c.sweaterId !== null ? 26 : 14;
+      for (let i = 0; i < pCount; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 70 + Math.random() * 190;
+        particles.push({
+          x: c.x, y: c.y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 0.45 + Math.random() * 0.4,
+          maxLife: 0.85,
+          size: 4 + Math.random() * 5,
+          color: c.sweaterId !== null
+            ? ["#facc15", "#ef4444", "#22c55e", "#38bdf8"][i % 4]
+            : (i % 2 === 0 ? c.color : c.ribbon)
+        });
+      }
+
+      if (c.sweaterId !== null && !foundSweaters.has(c.sweaterId)) {
+        foundSweaters.add(c.sweaterId);
+        const sw = SWEATER_DEFS[c.sweaterId];
+        const slot = document.getElementById("slot-" + sw.id);
+        if (slot) {
+          slot.classList.add("found");
+          slot.textContent = sw.icon;
+        }
+        document.getElementById("sweaterCountText").textContent = foundSweaters.size;
+        popups.push({ x: c.x, y: c.y - 20, text: `${sw.icon} ${sw.name}!`, color: "#facc15", life: 1.5 });
+        showToast(sw.icon, `Sweater ${foundSweaters.size}/10 Found!`, sw.name);
+        playSweaterChime();
+
+        if (foundSweaters.size === 10) {
+          setTimeout(triggerVictory, 550);
+        }
+      } else {
+        const msg = funnyEmptyMsgs[Math.floor(Math.random() * funnyEmptyMsgs.length)];
+        popups.push({ x: c.x, y: c.y - 16, text: c.type === "present" ? "UNWRAPPED!" : "SMASH!", color: "#f8fafc", life: 0.75 });
+        if (Math.random() < 0.45) {
+          showToast(c.type === "present" ? "🎁" : "📦", c.type === "present" ? "Present Unwrapped!" : "Box Smashed!", msg);
+        }
+      }
+    }
+  });
+
+  playSmashSound(hitAny);
+}
+
+function triggerVictory() {
+  gameState = "victory";
+  playVictoryFanfare();
+  const elapsedSec = Math.max(1, Math.round((performance.now() - startTimestamp) / 1000));
+  document.getElementById("victoryStats").textContent =
+    `You found all 10 MAANG Holiday Sweaters in ${elapsedSec}s (${boxesSmashed} presents & boxes unwrapped)!`;
+
+  const grid = document.getElementById("victorySweaters");
+  grid.innerHTML = "";
+  SWEATER_DEFS.forEach(sw => {
+    const d = document.createElement("div");
+    d.className = "v-sweater";
+    d.innerHTML = `<span>${sw.icon}</span>${sw.name}`;
+    grid.appendChild(d);
+  });
+
+  document.getElementById("victoryOverlay").classList.add("show");
+}
+
+function resolveCollisions() {
+  for (const s of solids) {
+    const closestX = Math.max(s.x, Math.min(player.x, s.x + s.w));
+    const closestY = Math.max(s.y, Math.min(player.y, s.y + s.h));
+    const dx = player.x - closestX;
+    const dy = player.y - closestY;
+    const distSq = dx * dx + dy * dy;
+    if (distSq < player.r * player.r) {
+      const dist = Math.sqrt(distSq) || 0.001;
+      const overlap = player.r - dist;
+      player.x += (dx / dist) * overlap;
+      player.y += (dy / dist) * overlap;
+    }
+  }
+}
+
+const COWORKER_QUOTES = [
+  "Happy Holidays!",
+  "Check under the CEO's tree!",
+  "Hot cocoa time ☕",
+  "Love those ugly sweaters!",
+  "Secret Santa starts at 4!",
+  "Great ping-pong rally!",
+  "Deck the cubicles! 🎄"
+];
+
+function updateCoworkers(dt) {
+  if (Math.random() < dt * 2.2) {
+    const fromLeft = Math.random() < 0.5;
+    musicNotes.push({
+      x: (fromLeft ? 1005 : 1175) + (Math.random() - 0.5) * 16,
+      y: 682,
+      vy: -24 - Math.random() * 12,
+      vx: (Math.random() - 0.5) * 14,
+      ch: Math.random() < 0.5 ? "♪" : "♫",
+      color: Math.random() < 0.5 ? "#ef4444" : "#16a34a",
+      life: 1.6
+    });
+  }
+  musicNotes.forEach(n => {
+    n.x += n.vx * dt;
+    n.y += n.vy * dt;
+    n.life -= dt;
+  });
+  musicNotes = musicNotes.filter(n => n.life > 0);
+
+  coworkers.forEach(cw => {
+    if (cw.role === "walker") {
+      if (cw.pause > 0) {
+        cw.pause -= dt;
+      } else {
+        const target = cw.waypoints[cw.wpIdx];
+        const dx = target.x - cw.x;
+        const dy = target.y - cw.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 6) {
+          cw.wpIdx = (cw.wpIdx + 1) % cw.waypoints.length;
+          cw.pause = 0.8 + Math.random() * 1.4;
+        } else {
+          cw.facingX = dx / dist;
+          cw.facingY = dy / dist;
+          cw.x += cw.facingX * cw.speed * dt;
+          cw.y += cw.facingY * cw.speed * dt;
+          cw.walkAnim += dt * 9;
+        }
+      }
+    }
+
+    if (cw.bubbleTimer > 0) {
+      cw.bubbleTimer -= dt;
+      if (cw.bubbleTimer <= 0 && cw.bubble) {
+        cw.bubble = "";
+        cw.bubbleTimer = 5 + Math.random() * 8;
+      } else if (cw.bubbleTimer <= 0 && !cw.bubble) {
+        const nearbyBubble = coworkers.some(other =>
+          other !== cw && other.bubble && Math.hypot(other.x - cw.x, other.y - cw.y) < 260
+        );
+        if (!nearbyBubble) {
+          cw.bubble = cw.activity === "pingpong" ? "Nice shot! 🏓"
+            : cw.activity === "carol" ? "Fa la la la la! 🎶"
+            : cw.activity === "exchange" ? "Secret Santa! 🎁"
+            : COWORKER_QUOTES[Math.floor(Math.random() * COWORKER_QUOTES.length)];
+          cw.bubbleTimer = 2.6;
+        } else {
+          cw.bubbleTimer = 3 + Math.random() * 4;
+        }
+      }
+    } else if (Math.random() < dt * 0.08) {
+      cw.bubbleTimer = 0.1;
+    }
+  });
+}
+
+function updateGame(dt) {
+  let mx = 0, my = 0;
+  if (keys["KeyW"] || keys["ArrowUp"] || touchDirs.up) my -= 1;
+  if (keys["KeyS"] || keys["ArrowDown"] || touchDirs.down) my += 1;
+  if (keys["KeyA"] || keys["ArrowLeft"] || touchDirs.left) mx -= 1;
+  if (keys["KeyD"] || keys["ArrowRight"] || touchDirs.right) mx += 1;
+
+  if (mx !== 0 || my !== 0) {
+    const len = Math.hypot(mx, my);
+    mx /= len;
+    my /= len;
+    player.facingX = mx;
+    player.facingY = my;
+    player.x += mx * player.speed * dt;
+    resolveCollisions();
+    player.y += my * player.speed * dt;
+    resolveCollisions();
+    player.walkAnim += dt * 12;
+  }
+
+  if (player.smashTimer > 0) player.smashTimer = Math.max(0, player.smashTimer - dt);
+  if (player.smashCooldown > 0) player.smashCooldown = Math.max(0, player.smashCooldown - dt);
+
+  updateCoworkers(dt);
+
+  const targetCamX = Math.max(0, Math.min(WORLD_W - viewW, player.x - viewW / 2));
+  const targetCamY = Math.max(0, Math.min(WORLD_H - viewH, player.y - viewH / 2));
+  camera.x += (targetCamX - camera.x) * Math.min(1, dt * 10);
+  camera.y += (targetCamY - camera.y) * Math.min(1, dt * 10);
+  if (camera.shake > 0) camera.shake = Math.max(0, camera.shake - dt * 32);
+
+  const z = ZONES.find(z => player.x >= z.x && player.x <= z.x + z.w && player.y >= z.y && player.y <= z.y + z.h);
+  if (z) document.getElementById("zoneLabel").textContent = z.name;
+
+  particles.forEach(p => {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= 0.92;
+    p.vy *= 0.92;
+    p.life -= dt;
+  });
+  particles = particles.filter(p => p.life > 0);
+
+  popups.forEach(p => {
+    p.y -= 28 * dt;
+    p.life -= dt;
+  });
+  popups = popups.filter(p => p.life > 0);
+}
+
+// ============================================================================
+// OFFICE RENDERING
+// ============================================================================
+function drawRoomBadge(text, x, y, bgCol, textCol) {
+  ctx.save();
+  ctx.font = '900 16px "Segoe UI", sans-serif';
+  const tw = ctx.measureText(text).width;
+  const pw = tw + 26;
+  const ph = 30;
+  ctx.fillStyle = bgCol;
+  ctx.strokeStyle = "rgba(255,255,255,0.6)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, 15);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = textCol;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x, y + 0.5);
+  ctx.restore();
+}
+
+function drawMAANGSign(x, y, scale) {
+  const letters = [
+    { ch: "M", col: "#0ea5e9" },
+    { ch: "A", col: "#ef4444" },
+    { ch: "A", col: "#65a30d" },
+    { ch: "N", col: "#f97316" },
+    { ch: "G", col: "#9333ea" }
+  ];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = "rgba(255,255,255,0.94)";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(-105, -24, 210, 48, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = '900 30px "Arial Black", sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  letters.forEach((l, i) => {
+    const lx = -72 + i * 36;
+    ctx.fillStyle = "rgba(15,23,42,0.22)";
+    ctx.fillText(l.ch, lx + 2, 2);
+    ctx.fillStyle = l.col;
+    ctx.fillText(l.ch, lx, 0);
+  });
+  ctx.restore();
+}
+
+function drawPottedPlant(p) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.fillStyle = "rgba(0,0,0,0.18)";
+  ctx.beginPath(); ctx.ellipse(2, 6, 16, 12, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#b45309";
+  ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#16a34a";
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.ellipse(Math.cos(a) * 10, Math.sin(a) * 10, 8, 5, a, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#22c55e";
+  ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawGarland(x1, y1, x2, y2) {
+  ctx.save();
+  ctx.strokeStyle = "#15803d";
+  ctx.lineWidth = 7;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  const steps = Math.max(3, Math.floor(Math.hypot(x2 - x1, y2 - y1) / 22));
+  const cols = ["#ef4444", "#facc15", "#38bdf8", "#f472b6"];
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const lx = x1 + (x2 - x1) * t;
+    const ly = y1 + (y2 - y1) * t;
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.globalAlpha = 0.55 + 0.45 * Math.sin(globalTime * 4.5 + i);
+    ctx.beginPath(); ctx.arc(lx, ly, 3.2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawTopDownTree(t) {
+  ctx.save();
+  ctx.translate(t.x, t.y);
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.beginPath(); ctx.ellipse(4, 12, t.r * 1.4, t.r * 1.1, 0, 0, Math.PI * 2); ctx.fill();
+
+  [
+    { r: t.r * 1.38, col: "#14532d" },
+    { r: t.r * 1.08, col: "#15803d" },
+    { r: t.r * 0.72, col: "#22c55e" }
+  ].forEach(layer => {
+    ctx.fillStyle = layer.col;
+    ctx.beginPath(); ctx.arc(0, 0, layer.r, 0, Math.PI * 2); ctx.fill();
+  });
+
+  const cols = ["#ef4444", "#facc15", "#38bdf8", "#f472b6", "#ffffff"];
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2 + 0.3;
+    const dist = t.r * (i % 2 === 0 ? 0.95 : 0.55);
+    const on = 0.55 + 0.45 * Math.sin(globalTime * 5 + i * 1.4);
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.globalAlpha = on;
+    ctx.beginPath();
+    ctx.arc(Math.cos(ang) * dist, Math.sin(ang) * dist, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.fillStyle = "#facc15";
+  ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawCoworker(cw) {
+  ctx.save();
+  ctx.translate(cw.x, cw.y);
+
+  const moving = cw.role === "walker" && cw.pause <= 0;
+  const bob = moving ? Math.sin(cw.walkAnim) * 2
+    : cw.activity === "carol" ? Math.sin(globalTime * 4 + cw.x) * 1.5
+    : 0;
+
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.beginPath(); ctx.ellipse(0, 14, 12, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+  const stride = moving ? Math.sin(cw.walkAnim) * 4 : 0;
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(-7, 6 + stride * 0.4, 5, 9);
+  ctx.fillRect(2, 6 - stride * 0.4, 5, 9);
+
+  ctx.fillStyle = cw.shirt;
+  ctx.beginPath(); ctx.roundRect(-11, -7 + bob, 22, 16, 5); ctx.fill();
+
+  if (cw.activity === "pingpong") {
+    const swing = Math.sin(globalTime * 5 + (cw.facingX > 0 ? 0 : Math.PI)) * 6;
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.arc(cw.facingX * 15, swing, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (cw.holding === "coffee") {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(10, -2 + bob, 6, 7);
+    ctx.fillStyle = "#78350f";
+    ctx.fillRect(11, -2 + bob, 4, 2);
+  } else if (cw.holding === "gift") {
+    ctx.fillStyle = "#ef4444";
+    ctx.fillRect(8, -4 + bob, 9, 9);
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(11, -4 + bob, 3, 9);
+  }
+
+  ctx.fillStyle = cw.skin;
+  ctx.beginPath(); ctx.arc(0, -15 + bob, 10, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = cw.hair;
+  ctx.beginPath(); ctx.arc(0, -17 + bob, 10.5, Math.PI, 0); ctx.fill();
+
+  if (cw.santaHat) {
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath(); ctx.moveTo(-9, -20 + bob); ctx.lineTo(0, -33 + bob); ctx.lineTo(9, -20 + bob); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(-10, -22 + bob, 20, 4);
+    ctx.beginPath(); ctx.arc(0, -33 + bob, 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.fillStyle = "#1e293b";
+  ctx.beginPath();
+  ctx.arc(-3 + cw.facingX * 2, -14 + bob + cw.facingY * 1.5, 1.4, 0, Math.PI * 2);
+  ctx.arc(3 + cw.facingX * 2, -14 + bob + cw.facingY * 1.5, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawSpeechBubbles() {
+  coworkers.forEach(cw => {
+    if (!cw.bubble) return;
+    ctx.save();
+    ctx.font = '700 11.5px "Segoe UI", sans-serif';
+    const w = ctx.measureText(cw.bubble).width + 18;
+    const h = 24;
+    const bx = cw.x;
+    const by = cw.y - 46;
+
+    ctx.fillStyle = "rgba(255,255,255,0.96)";
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(bx - w / 2, by - h / 2, w, h, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#0f172a";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(cw.bubble, bx, by);
+    ctx.restore();
+  });
+}
+
+function drawInGamePlayer() {
+  ctx.save();
+  ctx.translate(player.x, player.y);
+
+  const isMoving = Math.abs(keys["KeyW"] || keys["KeyS"] || keys["KeyA"] || keys["KeyD"] ||
+    keys["ArrowUp"] || keys["ArrowDown"] || keys["ArrowLeft"] || keys["ArrowRight"] ||
+    touchDirs.up || touchDirs.down || touchDirs.left || touchDirs.right);
+  const bob = isMoving ? Math.sin(player.walkAnim) * 2.5 : 0;
+
+  ctx.fillStyle = "rgba(0,0,0,0.28)";
+  ctx.beginPath(); ctx.ellipse(0, 15, 14, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+  if (player.smashTimer > 0) {
+    const ang = Math.atan2(player.facingY, player.facingX);
+    ctx.save();
+    ctx.rotate(ang);
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 6;
+    ctx.globalAlpha = player.smashTimer / 0.2;
+    ctx.beginPath();
+    ctx.arc(12, 0, 34, -0.95, 0.95);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const stride = isMoving ? Math.sin(player.walkAnim) * 5 : 0;
+  ctx.fillStyle = selectedChar === "maya" ? "#1e293b" : "#334155";
+  ctx.fillRect(-8, 6 + stride * 0.4, 6, 11);
+  ctx.fillRect(2, 6 - stride * 0.4, 6, 11);
+
+  if (selectedChar === "maya") {
+    ctx.fillStyle = "#1e3a5f";
+    ctx.beginPath(); ctx.roundRect(-12, -8 + bob, 24, 18, 6); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.moveTo(-4, -8 + bob); ctx.lineTo(4, -8 + bob); ctx.lineTo(0, 4 + bob); ctx.closePath(); ctx.fill();
+  } else {
+    ctx.fillStyle = "#0284c7";
+    ctx.beginPath(); ctx.roundRect(-12, -8 + bob, 24, 18, 6); ctx.fill();
+    ctx.strokeStyle = "#e0f2fe";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-5, -8 + bob); ctx.lineTo(0, -3 + bob); ctx.lineTo(5, -8 + bob); ctx.stroke();
+  }
+
+  ctx.fillStyle = selectedChar === "maya" ? "#f7cbb0" : "#ecc09d";
+  ctx.beginPath(); ctx.arc(0, -16 + bob, 11.5, 0, Math.PI * 2); ctx.fill();
+
+  if (selectedChar === "maya") {
+    ctx.fillStyle = "#4a2c1a";
+    ctx.beginPath();
+    ctx.arc(0, -18 + bob, 12.2, Math.PI, 0);
+    ctx.fill();
+    ctx.fillRect(-13, -18 + bob, 5, 16);
+    ctx.fillRect(8, -18 + bob, 5, 16);
+  } else {
+    ctx.fillStyle = "#18181b";
+    ctx.beginPath();
+    ctx.moveTo(-12, -18 + bob);
+    ctx.lineTo(-10, -29 + bob);
+    ctx.lineTo(-3, -27 + bob);
+    ctx.lineTo(2, -31 + bob);
+    ctx.lineTo(9, -27 + bob);
+    ctx.lineTo(13, -18 + bob);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const ex = player.facingX * 2.5;
+  const ey = player.facingY * 1.8;
+  ctx.fillStyle = "#1e293b";
+  ctx.beginPath();
+  ctx.arc(-3.5 + ex, -15 + bob + ey, 1.7, 0, Math.PI * 2);
+  ctx.arc(3.5 + ex, -15 + bob + ey, 1.7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawMinimap() {
+  const compact = viewW < 640;
+  const mw = compact ? 124 : 176;
+  const mh = compact ? 82 : 116;
+  const mx = viewW - mw - 14;
+  const my = 14;
+  const sx = mw / WORLD_W;
+  const sy = mh / WORLD_H;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.strokeStyle = "rgba(255,255,255,0.28)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(mx, my, mw, mh, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
+  solids.forEach(s => {
+    if (s.kind === "wall" || s.kind === "cubicleWall") {
+      ctx.fillRect(mx + s.x * sx, my + s.y * sy, Math.max(1.5, s.w * sx), Math.max(1.5, s.h * sy));
+    }
+  });
+
+  containers.forEach(c => {
+    if (c.smashed) return;
+    ctx.fillStyle = (hintActive && c.sweaterId !== null) ? "#facc15" : "rgba(248, 113, 113, 0.7)";
+    ctx.beginPath();
+    ctx.arc(mx + c.x * sx, my + c.y * sy, (hintActive && c.sweaterId !== null) ? 3 : 1.7, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.fillStyle = "#38bdf8";
+  ctx.beginPath();
+  ctx.arc(mx + player.x * sx, my + player.y * sy, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function renderOffice() {
+  ctx.clearRect(0, 0, viewW, viewH);
+
+  const shakeX = (Math.random() - 0.5) * camera.shake;
+  const shakeY = (Math.random() - 0.5) * camera.shake;
+
+  ctx.save();
+  ctx.translate(-camera.x + shakeX, -camera.y + shakeY);
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < WORLD_W; gx += 60) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, WORLD_H); ctx.stroke();
+  }
+  for (let gy = 0; gy < WORLD_H; gy += 60) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); ctx.stroke();
+  }
+
+  // CEO Office Floor + Emerald Rug
+  ctx.fillStyle = "#d6c3a5";
+  ctx.fillRect(24, 24, 690, 410);
+  ctx.fillStyle = "#065f46";
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 4;
+  ctx.fillRect(150, 120, 430, 240);
+  ctx.strokeRect(150, 120, 430, 240);
+
+  // VP Office Floor + Tech Blue Rug
+  ctx.fillStyle = "#dbeafe";
+  ctx.fillRect(730, 24, 720, 410);
+  ctx.fillStyle = "#1e3a8a";
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 4;
+  ctx.fillRect(860, 120, 460, 235);
+  ctx.strokeRect(860, 120, 460, 235);
+
+  // CFO Office Floor + Burgundy Rug
+  ctx.fillStyle = "#e7d7c9";
+  ctx.fillRect(1470, 24, 706, 410);
+  ctx.fillStyle = "#7f1d1d";
+  ctx.strokeStyle = "#fbbf24";
+  ctx.lineWidth = 4;
+  ctx.fillRect(1600, 120, 440, 235);
+  ctx.strokeRect(1600, 120, 440, 235);
+
+  // Break Room Checkered Floor
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(24, 1020, 690, 406);
+  ctx.fillStyle = "#cbd5e1";
+  for (let bx = 24; bx < 700; bx += 44) {
+    for (let by = 1020; by < 1410; by += 44) {
+      if (((bx + by) / 44) % 2 === 0) ctx.fillRect(bx, by, 44, 44);
+    }
+  }
+
+  // Server Bay Tech Floor
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(1470, 1020, 706, 406);
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+  for (let sx = 1470; sx < 2170; sx += 40) {
+    ctx.beginPath(); ctx.moveTo(sx, 1020); ctx.lineTo(sx, 1426); ctx.stroke();
+  }
+
+  // Front Desk Lobby Welcome Carpet
+  ctx.fillStyle = "#0284c7";
+  ctx.beginPath();
+  ctx.roundRect(850, 1110, 480, 260, 22);
+  ctx.fill();
+  ctx.strokeStyle = "#bae6fd";
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Warm Holiday Fireplace Screen in Break Room
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(365, 1398, 130, 24);
+  const fireGlow = 0.65 + 0.35 * Math.sin(globalTime * 11);
+  ctx.fillStyle = `rgba(249, 115, 22, ${fireGlow})`;
+  ctx.fillRect(378, 1403, 104, 14);
+  ctx.fillStyle = "#facc15";
+  ctx.fillRect(405, 1407, 50, 7);
+  const fg = ctx.createRadialGradient(430, 1395, 10, 430, 1395, 110);
+  fg.addColorStop(0, "rgba(251, 146, 60, 0.28)");
+  fg.addColorStop(1, "rgba(251, 146, 60, 0)");
+  ctx.fillStyle = fg;
+  ctx.beginPath(); ctx.arc(430, 1395, 110, 0, Math.PI * 2); ctx.fill();
+
+  // Glass Lobby Doors
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillRect(985, 1422, 210, 16);
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(985, 1422, 210, 16);
+
+  // Whiteboards
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 3;
+  ctx.fillRect(85, 28, 145, 16); ctx.strokeRect(85, 28, 145, 16);
+  ctx.fillRect(775, 28, 145, 16); ctx.strokeRect(775, 28, 145, 16);
+  ctx.fillRect(1545, 28, 145, 16); ctx.strokeRect(1545, 28, 145, 16);
+
+  // Garlands on Doorway Archways
+  drawGarland(310, 440, 450, 440);
+  drawGarland(1020, 440, 1160, 440);
+  drawGarland(1750, 440, 1890, 440);
+  drawGarland(310, 1010, 450, 1010);
+  drawGarland(1750, 1010, 1890, 1010);
+
+  // Non-overlapping Room Badges
+  drawRoomBadge("CEO OFFICE", 365, 58, "#065f46", "#ffffff");
+  drawRoomBadge("VP OF ENGINEERING", 1090, 58, "#1e3a8a", "#ffffff");
+  drawRoomBadge("CFO OFFICE", 1820, 58, "#7f1d1d", "#ffffff");
+  drawRoomBadge("OPEN CUBICLE ZONE", 572, 512, "#334155", "#f8fafc");
+  drawRoomBadge("ENGINEERING PODS", 1612, 512, "#334155", "#f8fafc");
+  drawRoomBadge("BREAK ROOM & LOUNGE", 465, 1055, "#1e293b", "#f8fafc");
+  drawRoomBadge("SERVER & SWAG BAY", 1820, 1055, "#0f172a", "#38bdf8");
+
+  drawRoomBadge('🚀 "MOVE FAST & UNWRAP THINGS"', 165, 770, "rgba(15,23,42,0.84)", "#facc15");
+  drawRoomBadge('⚡ "99.99% HOLIDAY CHEER"', 2000, 790, "rgba(15,23,42,0.84)", "#4ade80");
+
+  // MAANG Signs
+  drawMAANGSign(1090, 1345, 0.85);
+  drawMAANGSign(1090, 560, 0.95);
+  drawMAANGSign(365, 295, 0.62);
+  drawMAANGSign(1090, 295, 0.62);
+  drawMAANGSign(1820, 295, 0.62);
+  drawMAANGSign(1820, 1135, 0.68);
+
+  plants.forEach(drawPottedPlant);
+
+  // Solids
+  solids.forEach(s => {
+    if (s.kind === "wall") {
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(s.x + 2, s.y + 2, Math.max(0, s.w - 4), Math.max(0, s.h - 6));
+    } else if (s.kind === "cubicleWall") {
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(s.x + 2, s.y + 2, Math.max(0, s.w - 4), Math.max(0, s.h - 4));
+    } else if (s.kind === "cubicleDesk") {
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 6); ctx.fill();
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(s.x + 20, s.y + 10, 32, 12);
+      ctx.fillRect(s.x + 60, s.y + 10, 32, 12);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(s.x + 22, s.y + 12, 28, 7);
+      ctx.fillStyle = "#4ade80";
+      ctx.fillRect(s.x + 62, s.y + 12, 28, 7);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(s.x + 104, s.y + 24, 4, 0, Math.PI * 2); ctx.fill();
+    } else if (s.kind === "execDesk" || s.kind === "techDesk") {
+      ctx.fillStyle = s.kind === "techDesk" ? "#1e293b" : "#78350f";
+      ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 10); ctx.fill();
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(s.x + s.w / 2 - 42, s.y + 14, 84, 14);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = '800 13px "Segoe UI", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText(s.label, s.x + s.w / 2, s.y + 52);
+    } else if (s.kind === "frontDesk") {
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 16); ctx.fill();
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = "#16a34a";
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(s.x + 15, s.y + s.h - 6); ctx.lineTo(s.x + s.w - 15, s.y + s.h - 6); ctx.stroke();
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(s.x + 28, s.y + 12, 34, 10);
+      ctx.fillRect(s.x + s.w - 62, s.y + 12, 34, 10);
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath(); ctx.arc(s.x + 22, s.y + 42, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#facc15";
+      ctx.font = '900 20px "Arial Black", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText("FRONT DESK", s.x + s.w / 2, s.y + 42);
+    } else if (s.kind === "pingPong") {
+      ctx.fillStyle = "#15803d";
+      ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(s.x + 4, s.y + 4, s.w - 8, s.h - 8);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(s.x + s.w / 2 - 2, s.y + 2, 4, s.h - 4);
+      const rally = Math.sin(globalTime * 5);
+      const ballX = s.x + s.w / 2 + rally * (s.w * 0.43);
+      const ballY = s.y + s.h / 2 + Math.sin(globalTime * 2.5) * 18;
+      const bounce = Math.abs(Math.cos(globalTime * 5)) * 4;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ballX, ballY - bounce, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (s.kind === "snackBar") {
+      ctx.fillStyle = "#475569";
+      ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 8); ctx.fill();
+      ctx.fillStyle = "#ef4444"; ctx.fillRect(s.x + 18, s.y + 14, 30, 30);
+      ctx.fillStyle = "#facc15"; ctx.fillRect(s.x + 70, s.y + 16, 46, 28);
+      ctx.fillStyle = "#78350f";
+      ctx.beginPath(); ctx.arc(s.x + 84, s.y + 26, 4, 0, Math.PI * 2); ctx.arc(s.x + 100, s.y + 32, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(s.x + 142, s.y + 14, 65, 32);
+    } else if (s.kind === "serverRack") {
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(s.x, s.y, s.w, s.h);
+      for (let ly = s.y + 14; ly < s.y + s.h - 14; ly += 18) {
+        const blink = Math.sin(globalTime * 7 + ly) > 0;
+        ctx.fillStyle = blink ? "#22c55e" : "#38bdf8";
+        ctx.fillRect(s.x + 14, ly, 8, 5);
+        ctx.fillStyle = blink ? "#ef4444" : "#facc15";
+        ctx.fillRect(s.x + 30, ly, 8, 5);
+      }
+    } else if (s.kind === "waterCooler") {
+      ctx.fillStyle = "#e2e8f0"; ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(s.x + s.w / 2, s.y + s.h / 2, 10, 0, Math.PI * 2); ctx.fill();
+    } else if (s.kind === "printer") {
+      ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 6); ctx.fill();
+      ctx.fillStyle = "#f8fafc"; ctx.fillRect(s.x + 8, s.y + 8, s.w - 16, 10);
+    } else if (s.kind === "collabTable" || s.kind === "swagShelf") {
+      ctx.fillStyle = "#94a3b8";
+      ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 10); ctx.fill();
+    } else if (s.kind === "couch" || s.kind === "beanbag") {
+      ctx.fillStyle = "#0284c7";
+      ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 16); ctx.fill();
+    } else if (s.kind === "safe") {
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(s.x + s.w / 2, s.y + s.h / 2, 16, 0, Math.PI * 2); ctx.stroke();
+    }
+  });
+
+  // Glowing Secret Santa Gift
+  const giftBob = Math.sin(globalTime * 4) * 3;
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(764, 485 + giftBob, 16, 16);
+  ctx.fillStyle = "#facc15";
+  ctx.fillRect(770, 485 + giftBob, 4, 16);
+  ctx.fillRect(764, 491 + giftBob, 16, 4);
+
+  // Presents & Boxes
+  containers.forEach(c => {
+    if (c.smashed) return;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+
+    if (hintActive && c.sweaterId !== null) {
+      const pulse = 0.5 + 0.5 * Math.sin(globalTime * 6);
+      ctx.strokeStyle = `rgba(250, 204, 21, ${0.4 + pulse * 0.6})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 24 + pulse * 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.fillRect(-c.w / 2 + 3, -c.h / 2 + 4, c.w, c.h);
+
+    if (c.type === "present") {
+      ctx.fillStyle = c.color;
+      ctx.beginPath(); ctx.roundRect(-c.w / 2, -c.h / 2, c.w, c.h, 5); ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,0.25)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = c.ribbon;
+      ctx.fillRect(-4, -c.h / 2, 8, c.h);
+      ctx.fillRect(-c.w / 2, -4, c.w, 8);
+      ctx.beginPath();
+      ctx.arc(-5, -5, 5, 0, Math.PI * 2);
+      ctx.arc(5, -5, 5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "#c28e5c";
+      ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-c.w / 2, -c.h / 2, c.w, c.h);
+      ctx.fillStyle = "#e7c9a9";
+      ctx.fillRect(-c.w / 2, -4, c.w, 8);
+    }
+    ctx.restore();
+  });
+
+  coworkers.forEach(drawCoworker);
+  trees.forEach(drawTopDownTree);
+  drawInGamePlayer();
+  drawSpeechBubbles();
+
+  ctx.font = '900 18px "Segoe UI", sans-serif';
+  ctx.textAlign = "center";
+  musicNotes.forEach(n => {
+    ctx.globalAlpha = Math.min(1, n.life);
+    ctx.fillStyle = n.color;
+    ctx.fillText(n.ch, n.x, n.y);
+  });
+  ctx.globalAlpha = 1;
+
+  particles.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  });
+  ctx.globalAlpha = 1;
+
+  ctx.font = '900 15px "Segoe UI", sans-serif';
+  ctx.textAlign = "center";
+  popups.forEach(p => {
+    ctx.globalAlpha = Math.min(1, p.life * 1.4);
+    ctx.fillStyle = "#0f172a";
+    ctx.fillText(p.text, p.x + 1.5, p.y + 1.5);
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.text, p.x, p.y);
+  });
+  ctx.globalAlpha = 1;
+
+  if (hintActive && foundSweaters.size < 10) {
+    let nearest = null;
+    let bestD = Infinity;
+    containers.forEach(c => {
+      if (!c.smashed && c.sweaterId !== null) {
+        const d = Math.hypot(c.x - player.x, c.y - player.y);
+        if (d < bestD) { bestD = d; nearest = c; }
+      }
+    });
+    if (nearest) {
+      const ang = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+      ctx.save();
+      ctx.translate(player.x + Math.cos(ang) * 44, player.y + Math.sin(ang) * 44);
+      ctx.rotate(ang);
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.lineTo(-7, -7);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-7, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
+  drawMinimap();
+}
+
+// ============================================================================
+// MAIN LOOP
+// ============================================================================
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  globalTime += dt;
+
+  if (gameState === "title") {
+    drawTitleScreen(dt);
+  } else {
+    if (gameState === "playing") updateGame(dt);
+    renderOffice();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

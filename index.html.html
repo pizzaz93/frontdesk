@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAANG FrontDesk - Holiday Sweater Hunt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100dvh;
+      font-family: 'Fredoka', 'Arial Rounded MT Bold', sans-serif;
+      /* Matches the sky gradient from the artwork for widescreen monitors */
+      background: linear-gradient(180deg, #107be3 0%, #229df5 55%, #3eb5ff 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+      position: relative;
+      user-select: none;
+    }
+
+    /* Full-screen falling snow overlay */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    /* Responsive container locked to the exact 3:4 aspect ratio of the image */
+    .scene-wrapper {
+      position: relative;
+      width: min(100vw, calc(100dvh * 0.75));
+      aspect-ratio: 3 / 4;
+      box-shadow: 0 20px 60px rgba(6, 42, 85, 0.45);
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .scene-bg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    /* Missing-image helper banner (hidden automatically once your image loads) */
+    .missing-img-notice {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(16, 123, 227, 0.92);
+      color: #ffffff;
+      padding: 2rem;
+      text-align: center;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      z-index: 5;
+    }
+    .missing-img-notice code {
+      background: rgba(0, 0, 0, 0.28);
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    /* ============================================================
+       INTERACTIVE 2D & 3D HOTSPOT BUTTONS
+       Positioned precisely over the 2D and 3D buttons in the image
+       ============================================================ */
+    .hotspot-btn {
+      position: absolute;
+      top: 75.3%;
+      height: 8.8%;
+      border-radius: 18% / 26%;
+      cursor: pointer;
+      z-index: 20;
+      overflow: hidden;
+      text-decoration: none;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+    }
+
+    /* Exact coordinates for the 2D button */
+    #btn-2d {
+      left: 23.2%;
+      width: 24.6%;
+    }
+
+    /* Exact coordinates for the 3D button */
+    #btn-3d {
+      left: 52.2%;
+      width: 25.0%;
+    }
+
+    /* Glossy hover shine & festive glow */
+    .hotspot-btn::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 70%;
+      height: 100%;
+      background: linear-gradient(
+        115deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.45) 50%,
+        transparent 100%
+      );
+      transform: skewX(-20deg);
+      transition: left 0.45s ease;
+    }
+
+    .hotspot-btn:hover {
+      transform: scale(1.03);
+      box-shadow:
+        0 0 22px rgba(255, 232, 130, 0.9),
+        inset 0 0 12px rgba(255, 255, 255, 0.45);
+    }
+
+    .hotspot-btn:hover::after {
+      left: 140%;
+    }
+
+    .hotspot-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Screen-reader text inside invisible button overlays */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    /* Floating Music Toggle Button */
+    .music-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 3px solid #ffffff;
+      background: linear-gradient(180deg, #e53935 0%, #b71c1c 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    .music-toggle:hover {
+      transform: scale(1.06);
+    }
+    .music-toggle.playing {
+      background: linear-gradient(180deg, #43a047 0%, #2e7d32 100%);
+    }
+
+    @media (max-width: 520px) {
+      .music-toggle {
+        top: 10px;
+        right: 10px;
+        padding: 7px 12px;
+        font-size: 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Falling Snow -->
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Holiday Music Toggle -->
+  <button id="music-btn" class="music-toggle" type="button" aria-label="Toggle Christmas Music">
+    <span id="music-icon">🎵</span>
+    <span id="music-label">Play Holiday Music</span>
+  </button>
+
+  <!-- Optional: Uncomment below if you want to play your own MP3 file
+  <audio id="bg-mp3" src="christmas-music.mp3" loop preload="auto"></audio>
+  -->
+
+  <!-- Exact Image Stage + Interactive Button Overlays -->
+  <main class="scene-wrapper">
+    <!-- Make sure your uploaded image is saved next to index.html as "frontdesk-bg.jpg" -->
+    <img
+      id="scene-img"
+      class="scene-bg"
+      src="frontdesk-bg.jpg"
+      alt="MAANG FrontDesk Holiday Sweater Hunt"
+      onerror="document.getElementById('missing-notice').style.display='flex';"
+    />
+
+    <div id="missing-notice" class="missing-img-notice">
+      <h2>Image Not Found</h2>
+      <p>Save your artwork image in the same folder as <code>index.html</code> and name it <code>frontdesk-bg.jpg</code>.</p>
+    </div>
+
+    <!--
+      ==============================================================
+      WIRE UP YOUR 2D BUTTON URL BELOW:
+      Replace "YOUR_2D_URL_HERE" with your 2D game link
+      ==============================================================
+    -->
+    <a id="btn-2d" class="hotspot-btn" href="YOUR_2D_URL_HERE" aria-label="Launch 2D Holiday Sweater Hunt">
+      <span class="sr-only">2D</span>
+    </a>
+
+    <!--
+      ==============================================================
+      WIRE UP YOUR 3D BUTTON URL BELOW:
+      Replace "YOUR_3D_URL_HERE" with your 3D game link
+      ==============================================================
+    -->
+    <a id="btn-3d" class="hotspot-btn" href="YOUR_3D_URL_HERE" aria-label="Launch 3D Holiday Sweater Hunt">
+      <span class="sr-only">3D</span>
+    </a>
+  </main>
+
+  <script>
+    /* ============================================================
+       1. FALLING SNOW ANIMATION
+       ============================================================ */
+    (function initSnow() {
+      const canvas = document.getElementById('snow-canvas');
+      const ctx = canvas.getContext('2d');
+      let width, height, flakes;
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+
+      function createFlakes() {
+        const count = Math.min(100, Math.floor(window.innerWidth / 14));
+        flakes = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 3 + 1.2,
+          speedY: Math.random() * 1.1 + 0.4,
+          speedX: Math.random() * 0.6 - 0.3,
+          opacity: Math.random() * 0.55 + 0.3
+        }));
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        for (const f of flakes) {
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+          ctx.fill();
+
+          f.y += f.speedY;
+          f.x += f.speedX + Math.sin(f.y * 0.015) * 0.25;
+
+          if (f.y > height + 10) {
+            f.y = -10;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width + 10) f.x = -10;
+          if (f.x < -10) f.x = width + 10;
+        }
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', () => {
+        resize();
+        createFlakes();
+      });
+
+      resize();
+      createFlakes();
+      draw();
+    })();
+
+    /* ============================================================
+       2. BACKGROUND CHRISTMAS MUSIC (Built-in Web Audio Synth)
+       ============================================================ */
+    (function initMusic() {
+      const btn = document.getElementById('music-btn');
+      const icon = document.getElementById('music-icon');
+      const label = document.getElementById('music-label');
+      const customMp3 = document.getElementById('bg-mp3');
+
+      let audioCtx = null;
+      let isPlaying = false;
+      let stepTimer = null;
+      let stepIndex = 0;
+
+      const N = {
+        C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00,
+        C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99
+      };
+
+      const song = [
+        [N.E5, N.C4, 1], [N.E5, null, 1], [N.E5, N.G4, 2],
+        [N.E5, N.C4, 1], [N.E5, null, 1], [N.E5, N.G4, 2],
+        [N.E5, N.C4, 1], [N.G5, null, 1], [N.C5, N.G4, 1.5], [N.D5, null, 0.5],
+        [N.E5, N.C4, 4],
+
+        [N.F5, N.F4, 1], [N.F5, null, 1], [N.F5, N.F4, 1.5], [N.F5, null, 0.5],
+        [N.F5, N.C4, 1], [N.E5, null, 1], [N.E5, N.C4, 1], [N.E5, null, 0.5], [N.E5, null, 0.5],
+        [N.E5, N.G4, 1], [N.D5, null, 1], [N.D5, N.D4, 1], [N.E5, null, 1],
+        [N.D5, N.G4, 2], [N.G5, N.G4, 2],
+
+        [N.E5, N.C4, 1], [N.E5, null, 1], [N.E5, N.G4, 2],
+        [N.E5, N.C4, 1], [N.E5, null, 1], [N.E5, N.G4, 2],
+        [N.E5, N.C4, 1], [N.G5, null, 1], [N.C5, N.G4, 1.5], [N.D5, null, 0.5],
+        [N.E5, N.C4, 4],
+
+        [N.F5, N.F4, 1], [N.F5, null, 1], [N.F5, N.F4, 1.5], [N.F5, null, 0.5],
+        [N.F5, N.C4, 1], [N.E5, null, 1], [N.E5, N.C4, 1], [N.E5, null, 0.5], [N.E5, null, 0.5],
+        [N.G5, N.G4, 1], [N.G5, null, 1], [N.F5, N.G4, 1], [N.D5, null, 1],
+        [N.C5, N.C4, 4]
+      ];
+
+      const beatMs = 260;
+
+      function playTone(freq, durationSec, type, volume) {
+        if (!audioCtx || !freq) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + durationSec + 0.02);
+      }
+
+      function playSleighBell() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const bufferSize = audioCtx.sampleRate * 0.07;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+        }
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 6500;
+        filter.Q.value = 3;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.035, now);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+      }
+
+      function scheduleNextNote() {
+        if (!isPlaying) return;
+        const [melody, bass, beats] = song[stepIndex];
+        const durSec = (beats * beatMs) / 1000;
+
+        if (melody) {
+          playTone(melody, durSec * 0.95, 'triangle', 0.11);
+          playTone(melody * 2, durSec * 0.5, 'sine', 0.03);
+        }
+        if (bass) {
+          playTone(bass, durSec * 1.4, 'sine', 0.06);
+          playSleighBell();
+        }
+
+        stepIndex = (stepIndex + 1) % song.length;
+        stepTimer = setTimeout(scheduleNextNote, beats * beatMs);
+      }
+
+      function startMusic() {
+        if (customMp3) {
+          customMp3.volume = 0.5;
+          customMp3.play().catch(() => {});
+        } else {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          if (!isPlaying) {
+            isPlaying = true;
+            scheduleNextNote();
+          }
+        }
+        isPlaying = true;
+        btn.classList.add('playing');
+        icon.textContent = '🔊';
+        label.textContent = 'Music: ON';
+      }
+
+      function stopMusic() {
+        isPlaying = false;
+        if (customMp3) customMp3.pause();
+        clearTimeout(stepTimer);
+        btn.classList.remove('playing');
+        icon.textContent = '🔇';
+        label.textContent = 'Music: OFF';
+      }
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        isPlaying ? stopMusic() : startMusic();
+      });
+
+      function autoStartOnFirstGesture() {
+        if (!isPlaying) startMusic();
+        document.removeEventListener('pointerdown', autoStartOnFirstGesture);
+      }
+      document.addEventListener('pointerdown', autoStartOnFirstGesture);
+    })();
+  </script>
+</body>
+</html>
