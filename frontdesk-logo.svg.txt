@@ -1,0 +1,280 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 215" width="320" height="108">
+  <defs>
+    <!-- Letter Gradients -->
+    <linearGradient id="gYellow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe55c"/>
+      <stop offset="55%" stop-color="#ffc11e"/>
+      <stop offset="100%" stop-color="#e88d00"/>
+    </linearGradient>
+    <linearGradient id="gOrange" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffb347"/>
+      <stop offset="55%" stop-color="#fb8214"/>
+      <stop offset="100%" stop-color="#c94b00"/>
+    </linearGradient>
+    <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5ecfff"/>
+      <stop offset="55%" stop-color="#229ee8"/>
+      <stop offset="100%" stop-color="#0b62a8"/>
+    </linearGradient>
+    <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff5e57"/>
+      <stop offset="55%" stop-color="#e5342f"/>
+      <stop offset="100%" stop-color="#9e1414"/>
+    </linearGradient>
+    <linearGradient id="gGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9de04c"/>
+      <stop offset="55%" stop-color="#5eb832"/>
+      <stop offset="100%" stop-color="#2a781b"/>
+    </linearGradient>
+    <linearGradient id="gPurple" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cc77e6"/>
+      <stop offset="55%" stop-color="#9a3ec2"/>
+      <stop offset="100%" stop-color="#5a177a"/>
+    </linearGradient>
+
+    <!-- Ornament & Bulb Glows -->
+    <radialGradient id="ornamentGrad" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#9ef0a6"/>
+      <stop offset="40%" stop-color="#2da44e"/>
+      <stop offset="100%" stop-color="#0e4a1f"/>
+    </radialGradient>
+    <radialGradient id="glowRed" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff7a70" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#ff2e22" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff494" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#ffc400" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBlue" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8ae2ff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#1ca7ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGreen" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#98ffaa" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#26d148" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Knitted Sweater Patterns -->
+    <pattern id="knitSnow" width="22" height="22" patternUnits="userSpaceOnUse">
+      <path d="M0,4 L5.5,0 L11,4 L16.5,0 L22,4" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.6"/>
+      <g stroke="rgba(255,255,255,0.62)" stroke-width="1.3" stroke-linecap="round">
+        <line x1="11" y1="7.5" x2="11" y2="15.5"/>
+        <line x1="7.5" y1="9.5" x2="14.5" y2="13.5"/>
+        <line x1="7.5" y1="13.5" x2="14.5" y2="9.5"/>
+      </g>
+      <circle cx="11" cy="11.5" r="1.4" fill="rgba(255,255,255,0.8)"/>
+      <path d="M0,20 L5.5,16.5 L11,20 L16.5,16.5 L22,20" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+    </pattern>
+
+    <pattern id="knitZigzag" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M0,5 L4.5,1 L9,5 L13.5,1 L18,5" fill="none" stroke="rgba(255,255,255,0.38)" stroke-width="1.6"/>
+      <circle cx="4.5" cy="9.5" r="1.1" fill="rgba(255,255,255,0.55)"/>
+      <circle cx="13.5" cy="9.5" r="1.1" fill="rgba(255,255,255,0.55)"/>
+      <path d="M0,15 L4.5,11 L9,15 L13.5,11 L18,15" fill="none" stroke="rgba(255,255,255,0.30)" stroke-width="1.5"/>
+    </pattern>
+
+    <!-- Custom Vector Letter Paths (60x90 cell) -->
+    <path id="L-F" d="M8,4 H50 Q56,4 56,10 V20 Q56,26 50,26 H27 V38 H42 Q48,38 48,44 V52 Q48,58 42,58 H27 V80 Q27,86 21,86 H8 Q2,86 2,80 V10 Q2,4 8,4 Z"/>
+    <path id="L-R" fill-rule="evenodd" d="M8,4 H34 C50,4 56,13 56,27 C56,38 50,46 41,49 L54,78 C56,82 53,86 48,86 H38 C34,86 32,84 30,80 L23,54 H22 V80 C22,84 19,86 15,86 H8 C4,86 2,84 2,80 V10 C2,6 4,4 8,4 Z M22,20 V35 H33 C37,35 39,32 39,27.5 C39,23 37,20 33,20 Z"/>
+    <path id="L-O" fill-rule="evenodd" d="M30,4 C49,4 58,18 58,45 C58,72 49,86 30,86 C11,86 2,72 2,45 C2,18 11,4 30,4 Z M30,24 C23,24 21,31 21,45 C21,59 23,66 30,66 C37,66 39,59 39,45 C39,31 37,24 30,24 Z"/>
+    <path id="L-N" d="M8,4 H18 C21,4 23,6 25,9 L39,42 V10 C39,6 42,4 46,4 H52 C56,4 58,6 58,10 V80 C58,84 56,86 52,86 H42 C39,86 37,84 35,81 L21,48 V80 C21,84 18,86 14,86 H8 C4,86 2,84 2,80 V10 C2,6 4,4 8,4 Z"/>
+    <path id="L-T" d="M8,4 H52 C56,4 58,6 58,10 V19 C58,23 56,25 52,25 H40 V80 C40,84 38,86 34,86 H26 C22,86 20,84 20,80 V25 H8 C4,25 2,23 2,19 V10 C2,6 4,4 8,4 Z"/>
+    <path id="L-D" fill-rule="evenodd" d="M8,4 H30 C50,4 58,18 58,45 C58,72 50,86 30,86 H8 C4,86 2,84 2,80 V10 C2,6 4,4 8,4 Z M22,23 V67 H29 C37,67 39,59 39,45 C39,31 37,23 29,23 Z"/>
+    <path id="L-E" d="M8,4 H46 C50,4 52,6 52,10 V19 C52,23 50,25 46,25 H23 V35 H40 C44,35 46,37 46,41 V49 C46,53 44,55 40,55 H23 V65 H46 C50,65 52,67 52,71 V80 C52,84 50,86 46,86 H8 C4,86 2,84 2,80 V10 C2,6 4,4 8,4 Z"/>
+    <path id="L-S" d="M49,22 C49,25 46,27 42,26 C36,24 32,22 27,22 C23,22 20,24 20,27 C20,31 24,33 34,36 C48,40 55,47 55,61 C55,77 45,86 27,86 C16,86 8,82 4,76 C2,73 3,69 6,67 L13,62 C16,60 19,61 21,64 C23,67 26,68 30,68 C34,68 37,66 37,62 C37,58 33,56 23,53 C9,49 3,42 3,28 C3,12 13,4 29,4 C39,4 47,7 51,12 C53,15 52,19 49,22 Z"/>
+    <path id="L-K" d="M8,4 H17 C21,4 23,6 23,10 V35 L39,9 C41,5 44,4 48,4 H54 C58,4 59,8 57,12 L39,43 L58,78 C60,82 58,86 54,86 H47 C43,86 41,84 39,80 L23,52 V80 C23,84 21,86 17,86 H8 C4,86 2,84 2,80 V10 C2,6 4,4 8,4 Z"/>
+
+    <!-- Reusable Glowing Light Bulbs -->
+    <g id="bulb-red">
+      <circle r="11" fill="url(#glowRed)"/>
+      <rect x="-2" y="-7.5" width="4" height="3.5" rx="1" fill="#29402e"/>
+      <ellipse cx="0" cy="0" rx="4.2" ry="5.5" fill="#ff3b30"/>
+      <ellipse cx="-1.3" cy="-1.6" rx="1.2" ry="2" fill="#ffd2cf" opacity="0.85"/>
+    </g>
+    <g id="bulb-gold">
+      <circle r="11" fill="url(#glowGold)"/>
+      <rect x="-2" y="-7.5" width="4" height="3.5" rx="1" fill="#29402e"/>
+      <ellipse cx="0" cy="0" rx="4.2" ry="5.5" fill="#ffd60a"/>
+      <ellipse cx="-1.3" cy="-1.6" rx="1.2" ry="2" fill="#ffffff" opacity="0.85"/>
+    </g>
+    <g id="bulb-blue">
+      <circle r="11" fill="url(#glowBlue)"/>
+      <rect x="-2" y="-7.5" width="4" height="3.5" rx="1" fill="#29402e"/>
+      <ellipse cx="0" cy="0" rx="4.2" ry="5.5" fill="#2cc2ff"/>
+      <ellipse cx="-1.3" cy="-1.6" rx="1.2" ry="2" fill="#e0f7ff" opacity="0.85"/>
+    </g>
+    <g id="bulb-green">
+      <circle r="11" fill="url(#glowGreen)"/>
+      <rect x="-2" y="-7.5" width="4" height="3.5" rx="1" fill="#29402e"/>
+      <ellipse cx="0" cy="0" rx="4.2" ry="5.5" fill="#32d74b"/>
+      <ellipse cx="-1.3" cy="-1.6" rx="1.2" ry="2" fill="#e2ffe6" opacity="0.85"/>
+    </g>
+
+    <!-- Reusable Pine Sprig -->
+    <g id="pine-sprig">
+      <path d="M0,0 L-12,-14 M0,0 L-17,-6 M0,0 L-15,4 M0,0 L-8,12 M0,0 L6,-15 M0,0 L14,-9 M0,0 L16,1" stroke="#185923" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M0,0 L-10,-11 M0,0 L-14,-4 M0,0 L-12,3 M0,0 L5,-12 M0,0 L12,-7" stroke="#2d8c3e" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+
+    <!-- Reusable Crisp Snowflake -->
+    <g id="flake" stroke="#ffffff" stroke-width="2" stroke-linecap="round">
+      <line x1="0" y1="-11" x2="0" y2="11"/>
+      <line x1="-9.5" y1="-5.5" x2="9.5" y2="5.5"/>
+      <line x1="-9.5" y1="5.5" x2="9.5" y2="-5.5"/>
+      <path d="M-2.8,-8 L0,-5.2 L2.8,-8 M-2.8,8 L0,5.2 L2.8,8 M-8.3,-2 L-4.5,-2.6 L-5.5,-6.3 M8.3,2 L4.5,2.6 L5.5,6.3" fill="none" stroke-width="1.5"/>
+    </g>
+  </defs>
+
+  <!-- ================= 1. PEEKING HOLIDAY SWEATERS ================= -->
+  <!-- Red Sweater (Left) -->
+  <g transform="translate(166, 48) rotate(-11)">
+    <path d="M-34,10 L-16,-14 L16,-14 L34,10 L45,42 L26,47 L20,24 L20,60 L-20,60 L-20,24 L-26,47 L-45,42 Z"
+          fill="#e53935" stroke="#7d1212" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- Collar & Knit Stripes -->
+    <path d="M-12,-14 Q0,-3 12,-14" fill="none" stroke="#fff4e6" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M-25,11 L-15,3 L-5,11 L5,3 L15,11 L25,3" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M-20,25 L-10,18 L0,25 L10,18 L20,25" fill="none" stroke="#ffe066" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Tiny Pine Tree Motif -->
+    <polygon points="0,28 -5,36 5,36" fill="#ffffff" opacity="0.9"/>
+  </g>
+
+  <!-- Green Sweater (Right) -->
+  <g transform="translate(476, 49) rotate(11)">
+    <path d="M-34,10 L-16,-14 L16,-14 L34,10 L45,42 L26,47 L20,24 L20,60 L-20,60 L-20,24 L-26,47 L-45,42 Z"
+          fill="#3aa142" stroke="#164a1c" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M-12,-14 Q0,-3 12,-14" fill="none" stroke="#e8f5e9" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M-25,11 L-15,3 L-5,11 L5,3 L15,11 L25,3" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M-20,25 L-10,18 L0,25 L10,18 L20,25" fill="none" stroke="#ff5252" stroke-width="2.2" stroke-linejoin="round"/>
+    <polygon points="0,28 -5,36 5,36" fill="#ffffff" opacity="0.9"/>
+  </g>
+
+  <!-- ================= 2. EVERGREEN GARLAND & ORNAMENT ================= -->
+  <!-- Garland Backing -->
+  <path d="M35,108 Q115,38 320,38 Q525,38 605,108 Q575,165 320,165 Q65,165 35,108 Z"
+        fill="#0f3d19" stroke="#08240e" stroke-width="4"/>
+  <!-- Outer Pine Sprigs -->
+  <use href="#pine-sprig" transform="translate(42, 118) rotate(-25) scale(1.2)"/>
+  <use href="#pine-sprig" transform="translate(55, 142) rotate(-65) scale(1.25)"/>
+  <use href="#pine-sprig" transform="translate(598, 118) scale(-1.2, 1.2) rotate(-25)"/>
+  <use href="#pine-sprig" transform="translate(585, 142) scale(-1.25, 1.25) rotate(-65)"/>
+  <use href="#pine-sprig" transform="translate(95, 154) rotate(-95) scale(1.15)"/>
+  <use href="#pine-sprig" transform="translate(545, 154) scale(-1.15, 1.15) rotate(-95)"/>
+
+  <!-- Holly Berries -->
+  <g fill="#ff3b30" stroke="#7d1212" stroke-width="0.8">
+    <circle cx="48" cy="144" r="3"/>
+    <circle cx="54" cy="148" r="2.8"/>
+    <circle cx="590" cy="144" r="3"/>
+    <circle cx="584" cy="148" r="2.8"/>
+  </g>
+
+  <!-- Dangling Green Ornament -->
+  <g transform="translate(592, 175)">
+    <line x1="0" y1="-26" x2="0" y2="-11" stroke="#ffd54f" stroke-width="2"/>
+    <rect x="-4.5" y="-14" width="9" height="6" rx="1.5" fill="#ffd54f" stroke="#b37b00" stroke-width="1"/>
+    <circle cx="0" cy="2" r="12.5" fill="url(#ornamentGrad)" stroke="#0c3d19" stroke-width="2"/>
+    <ellipse cx="-4" cy="-3" rx="3.2" ry="4.5" transform="rotate(-25 -4 -3)" fill="#ffffff" opacity="0.55"/>
+  </g>
+
+  <!-- ================= 3. TOP & SIDE STRING LIGHTS ================= -->
+  <path d="M22,108 Q68,62 155,46 Q320,16 485,46 Q572,62 618,108" fill="none" stroke="#18381f" stroke-width="2.5"/>
+  <path d="M30,136 Q68,168 125,162" fill="none" stroke="#18381f" stroke-width="2.3"/>
+  <path d="M610,136 Q572,168 515,162" fill="none" stroke="#18381f" stroke-width="2.3"/>
+
+  <use href="#bulb-red" transform="translate(42, 92) rotate(-35)"/>
+  <use href="#bulb-gold" transform="translate(105, 60) rotate(-18)"/>
+  <use href="#bulb-blue" transform="translate(222, 34) rotate(-8)"/>
+  <use href="#bulb-green" transform="translate(320, 29)"/>
+  <use href="#bulb-red" transform="translate(418, 34) rotate(8)"/>
+  <use href="#bulb-gold" transform="translate(535, 60) rotate(18)"/>
+  <use href="#bulb-blue" transform="translate(598, 92) rotate(35)"/>
+
+  <use href="#bulb-green" transform="translate(36, 142) rotate(145)"/>
+  <use href="#bulb-blue" transform="translate(76, 165) rotate(170)"/>
+  <use href="#bulb-gold" transform="translate(564, 165) rotate(190)"/>
+  <use href="#bulb-red" transform="translate(604, 142) rotate(215)"/>
+
+  <!-- ================= 4. 3D KNITTED "FRONTDESK" LETTERS ================= -->
+  <!-- F -->
+  <g transform="translate(46, 66) rotate(-7)">
+    <use href="#L-F" transform="translate(5, 9)" fill="#13381e" stroke="#13381e" stroke-width="4" stroke-linejoin="round"/>
+    <use href="#L-F" transform="translate(2.5, 4.5)" fill="#a86200"/>
+    <use href="#L-F" fill="url(#gYellow)" stroke="#24291e" stroke-width="2.5" stroke-linejoin="round"/>
+    <use href="#L-F" fill="url(#knitSnow)"/>
+    <path d="M4,10 Q25,-2 55,6 Q48,14 31,12 Q14,16 4,10 Z" fill="#ffffff" stroke="#c8e2f4" stroke-width="1.4"/>
+  </g>
+
+  <!-- R -->
+  <g transform="translate(106, 60) rotate(-4.5)">
+    <use href="#L-R" transform="translate(5, 9)" fill="#13381e" stroke="#13381e" stroke-width="4" stroke-linejoin="round"/>
+    <use href="#L-R" transform="translate(2.5, 4.5)" fill="#8c3200"/>
+    <use href="#L-R" fill="url(#gOrange)" stroke="#24291e" stroke-width="2.5" stroke-linejoin="round"/>
+    <use href="#L-R" fill="url(#knitZigzag)"/>
+  </g>
+
+  <!-- O -->
+  <g transform="translate(166, 56) rotate(-2)">
+    <use href="#L-O" transform="translate(5, 9)" fill="#13381e" stroke="#13381e" stroke-width="4" stroke-linejoin="round"/>
+    <use href="#L-O" transform="translate(2.5, 4.5)" fill="#a86200"/>
+    <use href="#L-O" fill="url(#gYellow)" stroke="#24291e" stroke-width="2.5" stroke-linejoin="round"/>
+    <use href="#L-O" fill="url(#knitZigzag)"/>
+  </g>
+
+  <!-- N -->
+  <g transform="translate(228, 54) rotate(-0.5)">
+    <use href="#L-N" transform="translate(5, 9)" fill="#13381e" stroke="#13381e" stroke-width="4" stroke-linejoin="round"/>
+    <use href="#L-N" transform="translate(2.5, 4.5)" fill="#074478"/>
+    <use href="#L-N" fill="url(#gBlue)" stroke="#24291e" stroke-width="2.5" stroke-linejoin="round"/>
+    <use href="#L-N" fill="url(#knitSnow)"/>
+  </g>
+
+  <!-- T -->
+  <g transform="translate(290, 53)">
+    <use href="#L-T" transform="translate(5, 9)" fill="#13381e" stroke="#13381e" stroke-width="4" stroke-linejoin="round"/>
+    <use href="#L-T" transform="translate(2.5, 4.5)" fill="#a86200"/>
+    <use href="#L-T" fill="url(#gYellow)" stroke="#24291e" stroke-width="2.5" stroke-linejoin="round"/>
+    <use href="#L-T" fill="url(#knitZigzag)"/>
+    <path d="M3,8 Q30,-3 57,8 Q46,16 30,13 Q14,16 3,8 Z" fill="#ffffff" stroke="#c8e2f4" stroke-width="1.4"/>
+  </g>
+
+  <!-- D -->
+  <g transform="translate(351, 54) rotate(1.5)">
+    <use href="#L-D" transform="translate(5, 9)" fill="#13381e" stroke="#13381e" stroke-width="4" stroke-linejoin="round"/>
+    <use href="#L-D" transform="translate(2.5, 4.5)" fill="#700b0b"/>
+    <use href="#L-D" fill="url(#gRed)" stroke="#24291e" stroke-width="2.5" stroke-linejoin="round"/>
+    <use href="#L-D" fill="url(#knitSnow)"/>
+    <path d="M5,7 Q28,-3 49,11 Q36,17 22,13 Q11,15 5,7 Z" fill="#ffffff" stroke="#c8e2f4" stroke-width="1.4"/>
+  </g>
+
+  <!-- E -->
+  <g transform="translate(412, 56) rotate(3.5)">
+    <use href="#L-E" transform="translate(5, 9)" fill="#13381e" stroke="#13381e" stroke-width="4" stroke-linejoin="round"/>
+    <use href="#L-E" transform="translate(2.5, 4.5)" fill="#1a5410"/>
+    <use href="#L-E" fill="url(#gGreen)" stroke="#24291e" stroke-width="2.5" stroke-linejoin="round"/>
+    <use href="#L-E" fill="url(#knitZigzag)"/>
+    <path d="M4,8 Q28,-2 50,8 Q39,14 26,12 Q12,15 4,8 Z" fill="#ffffff" stroke="#c8e2f4" stroke-width="1.3"/>
+  </g>
+
+  <!-- S -->
+  <g transform="translate(472, 60) rotate(5.5)">
+    <use href="#L-S" transform="translate(5, 9)" fill="#13381e" stroke="#13381e" stroke-width="4" stroke-linejoin="round"/>
+    <use href="#L-S" transform="translate(2.5, 4.5)" fill="#3b0c52"/>
+    <use href="#L-S" fill="url(#gPurple)" stroke="#24291e" stroke-width="2.5" stroke-linejoin="round"/>
+    <use href="#L-S" fill="url(#knitSnow)"/>
+  </g>
+
+  <!-- K -->
+  <g transform="translate(531, 65) rotate(7.5)">
+    <use href="#L-K" transform="translate(5, 9)" fill="#13381e" stroke="#13381e" stroke-width="4" stroke-linejoin="round"/>
+    <use href="#L-K" transform="translate(2.5, 4.5)" fill="#700b0b"/>
+    <use href="#L-K" fill="url(#gRed)" stroke="#24291e" stroke-width="2.5" stroke-linejoin="round"/>
+    <use href="#L-K" fill="url(#knitSnow)"/>
+    <path d="M36,7 Q48,-1 59,7 Q51,14 36,7 Z" fill="#ffffff" stroke="#c8e2f4" stroke-width="1.3"/>
+  </g>
+
+  <!-- ================= 5. SPARKLING SNOWFLAKES ================= -->
+  <use href="#flake" transform="translate(216, 48) scale(1.15)"/>
+  <use href="#flake" transform="translate(604, 114) scale(0.95)"/>
+  <use href="#flake" transform="translate(52, 166) scale(0.75)"/>
+</svg>
